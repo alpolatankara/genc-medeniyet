@@ -6315,18 +6315,18 @@ function afRunSade(m){return String(m==null?'':m).replace(/⟦[^⟧]*⟧/g,'');}
 function afRunVarMi(m){return String(m==null?'':m).indexOf('⟦')>=0;}
 function afRunRenkDeg(m,fn){return String(m==null?'':m).replace(/⟦[^⟧]*⟧/g,tag=>tag.replace(/#[0-9a-fA-F]{6}/g,x=>fn(x)));}
 function afRunYaz(parcalar){return parcalar.map(p=>{const s=p.s;if(!s||!Object.keys(s).length)return p.t;return '⟦'+Object.keys(s).map(k=>k+'='+encodeURIComponent(s[k])).join(';')+'⟧'+p.t+'⟦/⟧';}).join('');}
-function afRunHtml(m,T){
+function afRunHtml(m,T,pv){
   if(!afRunVarMi(m))return kacir(m);
   return afRunParse(m).map(p=>{
     const s=p.s;if(!s)return kacir(p.t);let c='';
     if(/^#[0-9a-f]{6}$/i.test(s.c||''))c+='color:'+s.c+';';
-    const n=Number(s.s);if(isFinite(n)&&n>0)c+='font-size:'+Math.min(300,Math.max(4,n))+'pt;';
+    const n=Number(s.s);if(!pv&&isFinite(n)&&n>0)c+='font-size:'+Math.min(300,Math.max(4,n))+'pt;';
     if(s.f!==undefined&&AF_FONT[s.f]!==undefined)c+='font-family:'+AF_FONT[s.f]+';';
     if(s.b==='1')c+='font-weight:700;';else if(s.b==='0')c+='font-weight:400;';
     if(s.i==='1')c+='font-style:italic;';else if(s.i==='0')c+='font-style:normal;';
     if(s.u==='1')c+='text-decoration:underline;';
     if(s.up==='1')c+='text-transform:uppercase;';else if(s.up==='0')c+='text-transform:none;';
-    if(s.e&&AF_EFEKT[s.e])c+=AF_EFEKT[s.e][1];
+    if(!pv&&s.e&&AF_EFEKT[s.e])c+=AF_EFEKT[s.e][1];
     return '<span style="'+c+'">'+kacir(p.t)+'</span>';
   }).join('');
 }
@@ -6385,10 +6385,10 @@ function afTxKartHtml(h){
    +'<div class="form-butonlar"><button type="button" class="btn btn-mavi btn-k" onclick="afTxEkle(\'baslik\')">➕ Başlık</button><button type="button" class="btn btn-mavi btn-k" onclick="afTxEkle(\'alt\')">➕ Alt başlık</button><button type="button" class="btn btn-mavi btn-k" onclick="afTxEkle(\'metin\')">➕ Metin</button><button type="button" class="btn btn-mavi btn-k" onclick="afTxEkle(\'dikey\')">↕ Dikey yazı</button><button type="button" class="btn btn-gri btn-k" onclick="afTxEkle(\'bilgi\')">📅 Tarih-saat-yer</button><button type="button" class="btn btn-gri btn-k" onclick="afTxEkle(\'ig\')">📷 Instagram</button></div>'
    +'<div class="form-alan" style="margin-top:6px;"><label class="onay"><input type="checkbox" id="af-kil" onchange="afKilavuzDegis()"'+(window.afKilavuz?' checked':'')+'> Kılavuz çizgilerini göster (üçte bir ve orta çizgiler)</label><label class="onay"><input type="checkbox" id="af-mik" onchange="afKilavuzDegis()"'+(window.afMikn?' checked':'')+'> Sürüklerken kılavuza yapış (mıknatıs)</label></div>';
   if(!tx.length)return b+'<p class="alt-yazi" style="margin:8px 0 0;">Henüz serbest yazı yok.</p>';
-  b+='<div class="form-butonlar" style="margin:8px 0;">'+tx.map((t,i)=>'<button type="button" class="btn '+(i===afTxSecili?'btn-mavi':'btn-gri')+' btn-k" onclick="afTxSec('+i+')" title="'+kacir(String(t.m||'').slice(0,40))+'">'+(afTxSay(t).yon==='yatay'?'🔠':'↕')+' '+(i+1)+'</button>').join('')+'</div>';
+  b+='<div class="form-butonlar" style="margin:8px 0;">'+tx.map((t,i)=>'<button type="button" class="btn '+(i===afTxSecili?'btn-mavi':'btn-gri')+' btn-k" onclick="afTxSec('+i+')" title="'+kacir(afRunSade(t.m).slice(0,40))+'">'+(afTxSay(t).yon==='yatay'?'🔠':'↕')+' '+(i+1)+'</button>').join('')+'</div>';
   const t=tx[afTxSecili],S=afTxSay(t),sl=(id,et,mn,mx,st,v,bir)=>'<div class="form-alan"><label for="'+id+'">'+et+': <b id="'+id+'-d">'+(Math.round(v*10)/10)+'</b>'+(bir||'')+'</label><input type="range" id="'+id+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" oninput="afTxDegis()"></div>';
   const sel=(id,et,o,v,gen)=>'<div class="form-alan'+(gen?' form-genis':'')+'"><label for="'+id+'">'+et+'</label><select id="'+id+'" onchange="afTxDegis()">'+Object.keys(o).map(k=>'<option value="'+kacir(k)+'"'+(String(v)===k?' selected':'')+'>'+kacir(typeof o[k]==='string'?o[k]:o[k][0])+'</option>').join('')+'</select></div>';
-  b+='<div class="form-grid"><div class="form-alan form-genis"><label for="af-t-m">Metin (alt satıra geçmek için Enter)</label><textarea id="af-t-m" rows="3" maxlength="500" oninput="afTxDegis()">'+kacir(S.m)+'</textarea></div>'
+  b+='<div class="form-grid"><div class="form-alan form-genis"><label for="af-t-m">Metin (alt satıra geçmek için Enter)</label><textarea id="af-t-m" rows="3" maxlength="900" oninput="afTxDegis()">'+kacir(afRunSade(S.m))+'</textarea>'+afRMBarHtml(t,S)+'</div>'
    +sel('af-t-yon','Yazı yönü',AF_TYON,S.yon,1)
    +sel('af-t-f','Yazı tipi',Object.keys(AF_FONT).reduce((o,k)=>{o[k]=k||'Varsayılan';return o;},{}),S.f)
    +sl('af-t-s','Punto',4,200,1,S.s,' pt')
@@ -6408,12 +6408,101 @@ function afTxKartHtml(h){
    +'<div class="form-butonlar" style="margin-top:6px;"><button type="button" class="btn btn-gri btn-k" onclick="afTxCogalt()">⧉ Çoğalt</button><button type="button" class="btn btn-gri btn-k" onclick="afTxSil()">🗑️ Sil</button></div>';
   return b;
 }
-function afTxKartYenile(){const h=afisHafta();const e=$('af-tx-kart');if(h&&e)e.innerHTML=afTxKartHtml(h);}
+
+/* ====== v104: seçili yazı kısmını biçimlendirme / yazıyı ayırma ====== */
+function afRMModel(ta,L){
+  if(ta._st&&ta._pl===ta.value)return;
+  if(ta._st&&ta._pl!==undefined){ /* kullanıcı yazdı: farkı uygula */
+    const o=ta._pl,n=ta.value;let p=0;const ml=Math.min(o.length,n.length);while(p<ml&&o[p]===n[p])p++;
+    let q=0;while(q<ml-p&&o[o.length-1-q]===n[n.length-1-q])q++;
+    const ins=n.length-p-q,oto=ta._st[p-1]!==undefined?ta._st[p-1]:(ta._st[0]||null),yeni=[];
+    for(let i=0;i<ins;i++)yeni.push(oto?Object.assign({},oto):null);
+    ta._st=ta._st.slice(0,p).concat(yeni,ta._st.slice(o.length-q));ta._pl=n;return;
+  }
+  const pr=afRunParse(L.m),st=[];let pl='';pr.forEach(x=>{for(let i=0;i<x.t.length;i++)st.push(x.s?Object.assign({},x.s):null);pl+=x.t;});
+  ta._st=st;ta._pl=pl;if(ta.value!==pl){ta.value=pl;}
+}
+function afRMYaz(ta){
+  const out=[];let cur=null,key='',buf='';
+  const kk=s=>s?Object.keys(s).sort().map(k=>k+'='+s[k]).join(';'):'';
+  const bos=()=>{if(buf!==''){out.push({t:buf,s:cur&&Object.keys(cur).length?cur:null});buf='';}};
+  for(let i=0;i<ta._pl.length;i++){const s=ta._st[i]&&Object.keys(ta._st[i]).length?ta._st[i]:null,k=kk(s);if(k!==key){bos();cur=s;key=k;}buf+=ta._pl[i];}
+  bos();return afRunYaz(out.map(x=>x.s?{t:x.t,s:Object.keys(x.s).sort().reduce((o,k)=>{o[k]=x.s[k];return o;},{})}:x));
+}
+function afRMOku(L){const ta=$('af-t-m');if(!ta)return L.m;afRMModel(ta,L);return afRunVarMi(L.m)||ta._st.some(x=>x&&Object.keys(x).length)?afRMYaz(ta):ta.value;}
+function afRMSec(ta){const a=ta.selectionStart,b=ta.selectionEnd;if(typeof a==='number')ta._sel=[a,b];return ta._sel||[0,0];}
+function afRMBagla(){
+  const ta=$('af-t-m');if(!ta||ta._rb)return;ta._rb=1;
+  ['select','keyup','mouseup','touchend','focusout','click'].forEach(o=>ta.addEventListener(o,()=>{afRMSec(ta);afRMSenk();}));
+  document.addEventListener('selectionchange',()=>{if(document.activeElement===ta){afRMSec(ta);}});
+}
+function afRMEfektif(L,st,k){
+  if(st&&st[k]!==undefined&&st[k]!=='')return st[k];
+  return k==='c'?(L.c||'#ffffff'):k==='s'?String(L.s):k==='f'?(L.f||''):k==='e'?(L.e||''):k==='b'?(L.b===0?'0':'1'):k==='i'?(L.i?'1':'0'):k==='up'?(L.up?'1':'0'):k==='u'?'0':'';
+}
+function afRMSenk(){
+  const h=afisHafta(),ta=$('af-t-m');if(!h||!ta)return;const L=afTxler(h)[afTxSecili];if(!L)return;afRMModel(ta,L);
+  const [a,b]=afRMSec(ta),i=Math.min(a,Math.max(0,ta._pl.length-1)),st=ta._st[b>a?a:i]||null;
+  const set=(id,v)=>{const e=$(id);if(e&&document.activeElement!==e)e.value=v;};
+  const c=afRMEfektif(L,st,'c');if(/^#[0-9a-f]{6}$/i.test(c))set('af-rm-c',c);set('af-rm-s',afRMEfektif(L,st,'s'));set('af-rm-f',afRMEfektif(L,st,'f'));set('af-rm-e',afRMEfektif(L,st,'e'));
+  [['b','af-rm-b'],['i','af-rm-i'],['u','af-rm-u'],['up','af-rm-up']].forEach(x=>{const e=$(x[1]);if(e)e.classList.toggle('on',afRMEfektif(L,st,x[0])==='1');});
+  const n=$('af-rm-n');if(n)n.textContent=b>a?(b-a)+' karakter seçili':'Seçim yok — biçim tüm yazıya uygulanır';
+  const pv=$('af-rm-pv');if(pv)pv.innerHTML=afRunHtml(L.m,afTxSay(L),1);
+}
+function afRMUygula(p){
+  const h=afisHafta();if(!h||seviye()<2)return;const L=afTxler(h)[afTxSecili],ta=$('af-t-m');if(!L||!ta)return;afRMModel(ta,L);
+  let [a,b]=afRMSec(ta);const n=ta._pl.length;if(b<=a){a=0;b=n;}if(!n)return;
+  const idx=[];for(let i=a;i<b;i++)idx.push(i);
+  Object.keys(p).forEach(k=>{
+    if(k==='temizle'){idx.forEach(i=>{ta._st[i]=null;});return;}
+    if(p[k]==='toggle'){const hepsi=idx.every(i=>afRMEfektif(L,ta._st[i],k)==='1'),yeni=hepsi?'0':'1',taban=afRMEfektif(L,null,k);idx.forEach(i=>{const x=Object.assign({},ta._st[i]||{});if(yeni===taban)delete x[k];else x[k]=yeni;ta._st[i]=Object.keys(x).length?x:null;});return;}
+    idx.forEach(i=>{const x=Object.assign({},ta._st[i]||{});x[k]=String(p[k]);ta._st[i]=x;});
+  });
+  L.m=afRMYaz(ta);afDepo();afisYenile();afRMSenk();
+}
+document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='af-t-m'){try{afRMBagla();afRMSenk();}catch(x){}}});
+function afRMBarHtml(L,S){
+  const fo=Object.keys(AF_FONT).map(k=>'<option value="'+kacir(k)+'">'+kacir(k||'Varsayılan')+'</option>').join(''),ef='<option value="">Efektsiz</option>'+Object.keys(AF_EFEKT).map(k=>'<option value="'+kacir(k)+'">'+kacir(AF_EFEKT[k][0])+'</option>').join('');
+  return '<div class="kart" style="padding:8px;margin:8px 0 0;background:#f6f9fb;"><b style="font-size:13px;">🖍️ Seçili kısmı biçimlendir</b>'
+   +'<p class="alt-yazi" style="margin:3px 0 6px;">Yukarıdaki kutuda kelimeyi seçin (çift dokunun veya parmağınızla sürükleyin), sonra aşağıdan biçim verin. <span id="af-rm-n">Seçim yok — biçim tüm yazıya uygulanır</span></p>'
+   +'<div class="afs-chips"><button type="button" class="afs-chip" id="af-rm-b" onmousedown="event.preventDefault()" onclick="afRMUygula({b:\'toggle\'})"><b>B</b> Kalın</button><button type="button" class="afs-chip" id="af-rm-i" onmousedown="event.preventDefault()" onclick="afRMUygula({i:\'toggle\'})"><i>I</i> İtalik</button><button type="button" class="afs-chip" id="af-rm-u" onmousedown="event.preventDefault()" onclick="afRMUygula({u:\'toggle\'})"><u>U</u> Altı çizili</button><button type="button" class="afs-chip" id="af-rm-up" onmousedown="event.preventDefault()" onclick="afRMUygula({up:\'toggle\'})">AA Büyük harf</button><button type="button" class="afs-chip" onmousedown="event.preventDefault()" onclick="afRMUygula({temizle:1})">✕ Biçimi temizle</button></div>'
+   +'<div class="form-grid" style="margin-top:6px;"><div class="form-alan"><label for="af-rm-c">Renk</label><input type="color" id="af-rm-c" value="'+S.c+'" oninput="afRMUygula({c:this.value})" style="height:38px;"></div>'
+   +'<div class="form-alan"><label for="af-rm-s">Punto</label><input type="range" id="af-rm-s" min="4" max="200" step="1" value="'+S.s+'" oninput="afRMUygula({s:this.value})"></div>'
+   +'<div class="form-alan"><label for="af-rm-f">Yazı tipi</label><select id="af-rm-f" onchange="afRMUygula({f:this.value})">'+fo+'</select></div>'
+   +'<div class="form-alan"><label for="af-rm-e">Efekt</label><select id="af-rm-e" onchange="afRMUygula({e:this.value})">'+ef+'</select></div></div>'
+   +'<div style="margin-top:6px;border:1px dashed #b8c7d3;border-radius:8px;padding:6px 8px;background:#fff;"><div class="alt-yazi" style="margin:0 0 2px;">Önizleme (renk, kalın, italik, yazı tipi):</div><div id="af-rm-pv" style="font-size:17px;line-height:1.35;white-space:pre-wrap;">'+afRunHtml(L.m,S,1)+'</div></div>'
+   +'<p class="alt-yazi" style="margin:8px 0 4px;"><b>✂️ Yazıyı ayır</b> — ayrı kutulara bölünür, her biri ayrı taşınır ve biçimlenir:</p><div class="afs-chips"><button type="button" class="afs-chip" onmousedown="event.preventDefault()" onclick="afRMAyir(\'secili\')">Seçili kısmı ayır</button><button type="button" class="afs-chip" onclick="afRMAyir(\'kelime\')">Kelimelere ayır</button><button type="button" class="afs-chip" onclick="afRMAyir(\'satir\')">Satırlara ayır</button></div></div>';
+}
+function afRMAyir(mod){
+  const h=afisHafta();if(!h||seviye()<2)return;const tx=afTxler(h),L=tx[afTxSecili],ta=$('af-t-m');if(!L||!ta)return;
+  if(afTxSay(L).yon!=='yatay'){alert('Dikey yazılar ayrılamaz.');return;}
+  afRMModel(ta,L);const pl=ta._pl,n=pl.length;let par=[];
+  if(mod==='secili'){const [a,b]=afRMSec(ta);if(b<=a){alert('Önce ayrılacak kısmı yazı kutusunda seçin.');return;}par=[[0,a],[a,b],[b,n]];}
+  else if(mod==='kelime'){const re=/\S+/g;let x;while((x=re.exec(pl)))par.push([x.index,x.index+x[0].length]);}
+  else{let o=0;pl.split('\n').forEach(l=>{par.push([o,o+l.length]);o+=l.length+1;});}
+  par=par.map(([a,b])=>{while(a<b&&/\s/.test(pl[a]))a++;while(b>a&&/\s/.test(pl[b-1]))b--;return [a,b];}).filter(x=>x[1]>x[0]);
+  if(par.length<2){alert('Ayrılacak en az iki parça olmalı.');return;}
+  const el=document.querySelector('#af-onz .afs-tx[data-t="'+afTxSecili+'"]'),kok=document.querySelector('#af-onz .afs');if(!el||!kok){alert('Önizleme bulunamadı.');return;}
+  const kr=kok.getBoundingClientRect(),tw=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];let t0,c=0;while((t0=tw.nextNode())){if(t0.nodeValue==='\u00a0'&&!pl)continue;nodes.push({n:t0,a:c,b:c+t0.nodeValue.length});c+=t0.nodeValue.length;}
+  const poz=o=>{for(const x of nodes)if(o>=x.a&&o<=x.b)return [x.n,o-x.a];const y=nodes[nodes.length-1];return [y.n,y.n.nodeValue.length];};
+  const olc=([a,b])=>{try{const r=document.createRange(),s0=poz(a),e0=poz(b);r.setStart(s0[0],s0[1]);r.setEnd(e0[0],e0[1]);const q=r.getBoundingClientRect();return{x:(q.left+q.width/2-kr.left)/kr.width*100,y:(q.top+q.height/2-kr.top)/kr.height*100,w:q.width/kr.width*100};}catch(e){return null;}};
+  const parcalar=par.map(p=>{
+    const st=ta._st.slice(p[0],p[1]),pr=[];let buf='',cur=null,key='';const kk=s=>s&&Object.keys(s).length?Object.keys(s).sort().map(k=>k+'='+s[k]).join(';'):'';
+    for(let i=0;i<st.length;i++){const k=kk(st[i]);if(k!==key){if(buf!=='')pr.push({t:buf,s:cur});buf='';cur=st[i]&&Object.keys(st[i]).length?st[i]:null;key=k;}buf+=pl[p[0]+i];}
+    if(buf!=='')pr.push({t:buf,s:cur});
+    const m=pr.length===1&&!pr[0].s?pr[0].t:afRunYaz(pr);return{m,o:olc(p)};
+  });
+  if(parcalar.some(x=>!x.o)){alert('Yazının yeri ölçülemedi, tekrar deneyin.');return;}
+  const taban=JSON.parse(JSON.stringify(L));
+  parcalar.forEach((p,k)=>{const N=k===0?L:JSON.parse(JSON.stringify(taban));N.m=p.m;N.x=Math.round(p.o.x*10)/10;N.y=Math.round(p.o.y*10)/10;N.w=Math.round(Math.min(150,p.o.w+4)*10)/10;N.al='center';if(k>0){afYeniZi(h,N);tx.splice(afTxSecili+k,0,N);}});
+  afDepo();afisAc(h.id);bildir('✂️ Yazı '+parcalar.length+' parçaya ayrıldı',3000);
+}
+function afTxKartYenile(){const h=afisHafta();const e=$('af-tx-kart');if(h&&e){e.innerHTML=afTxKartHtml(h);setTimeout(()=>{try{afRMBagla();afRMSenk();}catch(x){}},0);}}
 function afTxSec(i){afTxSecili=i;afSonT='t';afisYenile();afTxKartYenile();afKatKartYenile();}
 function afTxDegis(){
   const h=afisHafta();if(!h||seviye()<2)return;const L=afTxler(h)[afTxSecili];if(!L||!$('af-t-m'))return;const g=id=>$(id)?$(id).value:'',k=id=>$(id)&&$(id).checked?1:0;
   const eskiYon=L.yon;
-  L.m=g('af-t-m');L.yon=g('af-t-yon');L.f=g('af-t-f');L.s=Number(g('af-t-s'));L.c=g('af-t-c');L.b=k('af-t-b');L.i=k('af-t-i');L.up=k('af-t-up');L.al=g('af-t-al');L.ls=Number(g('af-t-ls'));L.lh=Number(g('af-t-lh'));L.e=g('af-t-e');
+  L.m=afRMOku(L);L.yon=g('af-t-yon');L.f=g('af-t-f');L.s=Number(g('af-t-s'));L.c=g('af-t-c');L.b=k('af-t-b');L.i=k('af-t-i');L.up=k('af-t-up');L.al=g('af-t-al');L.ls=Number(g('af-t-ls'));L.lh=Number(g('af-t-lh'));L.e=g('af-t-e');
   if(k('af-t-bgon'))L.bg=g('af-t-bg');else delete L.bg;L.bo=Number(g('af-t-bo'));L.br=Number(g('af-t-br'));L.w=Number(g('af-t-w'));L.r=Number(g('af-t-r'));L.x=Number(g('af-t-x'));L.y=Number(g('af-t-y'));
   L.z=g('af-t-z')==='arka'?'arka':'on';L.an=g('af-t-an');L.ad=Number(g('af-t-ad'));
   const yer=g('af-t-yer');if(yer&&AF_TYERXY[yer]){L.x=AF_TYERXY[yer][0];L.y=AF_TYERXY[yer][1];if(L.yon!=='yatay'&&yer.startsWith('ust')||yer.startsWith('alt')){}$('af-t-yer').value='';}
@@ -6687,7 +6776,7 @@ document.addEventListener('keydown',e=>{
 function afKtmListe(h){const r=[];['k','t','s'].forEach(t=>afDizi(h,t).forEach((L,i)=>r.push({t:t,i:i,L:L,zi:afZi(L,t,i)})));return r.sort((a,b)=>b.zi-a.zi);}
 function afKtmAd(x){
   if(x.t==='k')return {ik:'🖼️',ad:x.L.s==='foto'?'Sunumcu fotoğrafı':x.L.s==='logo-g'?'Genç Medeniyet logosu':x.L.s==='logo-v'?'Vakıf logosu':x.L.s==='qr'?'Karekod':'Görsel'};
-  if(x.t==='t'){const m=String(x.L.m||'').replace(/\s+/g,' ').trim();return {ik:(x.L.yon&&x.L.yon!=='yatay')?'↕':'🔠',ad:'“'+(m.length>26?m.slice(0,26)+'…':m||'boş metin')+'”'};}
+  if(x.t==='t'){const m=afRunSade(x.L.m).replace(/\s+/g,' ').trim();return {ik:(x.L.yon&&x.L.yon!=='yatay')?'↕':'🔠',ad:'“'+(m.length>26?m.slice(0,26)+'…':m||'boş metin')+'”'};}
   return {ik:'🔷',ad:(AF_SEKILLER[x.L.t]||{ad:'Şekil'}).ad};
 }
 function afKtmKartHtml(h){
@@ -6739,6 +6828,7 @@ const AF_SEKILLER={
  cam:{ad:'Çam ormanı silüeti',w:100,ar:.25,s:afCamlar()},
  sehir:{ad:'Şehir silüeti',w:100,ar:.25,s:afSehir()},
  dalgaalt:{ad:'Dalga (dolu)',w:100,ar:.14,s:'<path d="M0 50 Q12.5 20 25 50 T50 50 T75 50 T100 50 V100 H0 Z"/>'},
+ ayrac:{ad:'Ayraç çizgisi',w:56,ar:.05,ayrac:1,s:''},
  hap:{ad:'Oval (elips)',w:30,ar:.3,s:'<rect x="0" y="0" width="100" height="100" rx="50" ry="50"/>'},
  yuvarlak2:{ad:'Çok yuvarlak köşeli',w:30,ar:.5,s:'<rect x="0" y="0" width="100" height="100" rx="26" ry="26"/>'},
  kesik:{ad:'Kesik köşeli',w:30,ar:.5,s:'<polygon points="8,0 92,0 100,22 100,78 92,100 8,100 0,78 0,22"/>'},
@@ -6753,9 +6843,10 @@ const AF_SEKILLER={
 };
 function afSpSay(L){
   const n=(v,a,b,d)=>{v=Number(v);return isFinite(v)?Math.min(b,Math.max(a,v)):d;},col=(c,d)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:d;
-  return {t:AF_SEKILLER[L.t]?L.t:'dikdortgen',x:n(L.x,-50,150,50),y:n(L.y,-50,150,50),w:n(L.w,1,160,30),h:n(L.h,.3,160,10),r:n(L.r,-180,180,0),fl:L.fl?1:0,fm:['duz','deg','yok'].includes(L.fm)?L.fm:'duz',f1:col(L.f1,'#c9a227'),f2:col(L.f2,'#ffe08a'),fa:n(L.fa,0,360,135),sc:col(L.sc,''),sw:n(L.sw,0,8,0),op:n(L.op,5,100,100),sh:L.sh?1:0,sd:['','dash','dot'].includes(L.sd)?L.sd:'',se:['','yumusak','guclu','sert','isik','ic'].includes(L.se)?L.se:'',sec:col(L.sec,''),z:L.z==='on'?'on':'arka',an:AF_ANIM[L.an]?L.an:'',ad:n(L.ad,0,25,0)};
+  return {t:AF_SEKILLER[L.t]?L.t:'dikdortgen',x:n(L.x,-50,150,50),y:n(L.y,-50,150,50),w:n(L.w,1,160,30),h:n(L.h,.3,160,10),r:n(L.r,-180,180,0),fl:L.fl?1:0,fm:['duz','deg','yok'].includes(L.fm)?L.fm:'duz',f1:col(L.f1,'#c9a227'),f2:col(L.f2,'#ffe08a'),fa:n(L.fa,0,360,135),sc:col(L.sc,''),sw:n(L.sw,0,8,0),op:n(L.op,5,100,100),sh:L.sh?1:0,sd:['','dash','dot'].includes(L.sd)?L.sd:'',se:['','yumusak','guclu','sert','isik','ic'].includes(L.se)?L.se:'',ak:AF_AYRAC_AD[L.ak]?L.ak:'duz',ab:L.ab?1:0,abc:col(L.abc,'#ffffff'),abo:n(L.abo,0,100,60),sec:col(L.sec,''),z:L.z==='on'?'on':'arka',an:AF_ANIM[L.an]?L.an:'',ad:n(L.ad,0,25,0)};
 }
-function afSpSvg(S,gid){
+function afSpSvg(S,gid,dim){
+  if(S.t==='ayrac'&&dim)return afAyracSvg(S,dim);
   const D=AF_SEKILLER[S.t],a=S.fa*Math.PI/180,sn=Math.sin(a),cs=Math.cos(a);
   const fill=S.fm==='yok'?'none':S.fm==='deg'?'url(#'+gid+')':S.f1;
   const defs=S.fm==='deg'?'<defs><linearGradient id="'+gid+'" x1="'+(50-50*sn).toFixed(1)+'%" y1="'+(50+50*cs).toFixed(1)+'%" x2="'+(50+50*sn).toFixed(1)+'%" y2="'+(50-50*cs).toFixed(1)+'%"><stop offset="0" stop-color="'+S.f1+'"/><stop offset="1" stop-color="'+S.f2+'"/></linearGradient></defs>':'';
@@ -6775,7 +6866,7 @@ function afSpHtml(h,onz,an){
   afSpler(h).forEach((L0,i)=>{
     if(L0.gz)return;const S=afSpSay(L0),sec=onz&&afSonT==='s'&&i===afSpSecili;
     const st='position:absolute;left:'+S.x+'%;top:'+S.y+'%;width:'+S.w+'%;height:'+S.h+'%;transform:translate(-50%,-50%) rotate('+S.r+'deg)'+(S.fl?' scaleX(-1)':'')+';z-index:'+(S.z==='arka'?0:2)+';opacity:'+(S.op/100)+';'+afSpEfekt(S)+(onz?'cursor:move;touch-action:none;':'');
-    out.push({z:S.z,zi:afZi(L0,'s',i),h:'<div class="afs-kat afs-sp'+(sec?' sec':'')+'" data-s="'+i+'" style="'+st+'"'+(onz?' onpointerdown="afSpSurukle(event,'+i+')"':'')+'><div style="width:100%;height:100%;'+afAnimCss(S.an,S.ad,an)+'">'+afSpSvg(S,'afg'+(L0.id||i))+'</div>'+(sec?afSecUc('s',i):'')+'</div>'});
+    out.push({z:S.z,zi:afZi(L0,'s',i),h:'<div class="afs-kat afs-sp'+(sec?' sec':'')+'" data-s="'+i+'" style="'+st+'"'+(onz?' onpointerdown="afSpSurukle(event,'+i+')"':'')+'><div style="width:100%;height:100%;'+afAnimCss(S.an,S.ad,an)+'">'+afSpSvg(S,'afg'+(L0.id||i),afAyracDim(h))+'</div>'+(sec?afSecUc('s',i):'')+'</div>'});
   });
   return out;
 }
@@ -6832,14 +6923,14 @@ function afSusEkle(k){
 function afSpKartHtml(h){
   const sp=afSpler(h);if(afSpSecili>=sp.length)afSpSecili=Math.max(0,sp.length-1);
   const mini=k=>{const D=AF_SEKILLER[k];return '<button type="button" class="afs-sp-btn" title="'+kacir(D.ad)+'" onclick="afSpEkle(\''+k+'\')"><svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" style="width:36px;height:36px;fill:#0b4a72;stroke:'+(D.cizgi?'#0b4a72':'none')+';stroke-width:'+(D.cizgi?4:0)+'px;overflow:visible">'+D.s+'</svg><small>'+kacir(D.ad)+'</small></button>';};
-  let b='<p class="alt-yazi" style="margin:4px 0 8px;">Dokununca afişe eklenir; sonra sürükleyin, köşeden büyütün, renk ve saydamlığını değiştirin.</p><b style="font-size:13px;">Şekiller</b><div class="afs-sp-izgara">'+Object.keys(AF_SEKILLER).map(mini).join('')+'</div>'
+  let b='<p class="alt-yazi" style="margin:4px 0 8px;">Dokununca afişe eklenir; sonra sürükleyin, köşeden büyütün, renk ve saydamlığını değiştirin.</p><b style="font-size:13px;">Şekiller</b><div class="afs-sp-izgara">'+Object.keys(AF_SEKILLER).filter(k=>k!=='ayrac').map(mini).join('')+'</div>'
    +'<b style="font-size:13px;display:block;margin-top:10px;">Hazır süsler ve düzenler</b><div class="afs-sp-izgara">'+Object.keys(AF_SUSLER).map(k=>'<button type="button" class="afs-sp-btn" onclick="afSusEkle(\''+k+'\')"><span style="font-size:22px;line-height:36px;">'+AF_SUSLER[k].ik+'</span><small>'+kacir(AF_SUSLER[k].ad)+'</small></button>').join('')+'</div>'
    +'<b style="font-size:13px;display:block;margin-top:10px;">Çıkartmalar (emoji)</b>'+Object.keys(AF_EMOJI).map(g=>'<div class="alt-yazi" style="margin:6px 0 2px;">'+g+'</div><div class="afs-emoji">'+AF_EMOJI[g].map(e=>'<button type="button" onclick="afCikartma(\''+e+'\')">'+e+'</button>').join('')+'</div>').join('');
   if(!sp.length)return b;
   b+='<div class="form-butonlar" style="margin:10px 0 6px;">'+sp.map((L,i)=>'<button type="button" class="btn '+(i===afSpSecili?'btn-mavi':'btn-gri')+' btn-k" onclick="afSpSec('+i+')">🔷 '+(i+1)+'</button>').join('')+'</div>';
   const L=sp[afSpSecili],S=afSpSay(L),sl=(id,et,mn,mx,st,v,bir)=>'<div class="form-alan"><label for="'+id+'">'+et+': <b id="'+id+'-d">'+(Math.round(v*10)/10)+'</b>'+(bir||'')+'</label><input type="range" id="'+id+'" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+v+'" oninput="afSpDegis()"></div>';
   const sel=(id,et,o,v)=>'<div class="form-alan form-genis"><label for="'+id+'">'+et+'</label><select id="'+id+'" onchange="afSpDegis(1)">'+Object.keys(o).map(k=>'<option value="'+kacir(k)+'"'+(String(v)===k?' selected':'')+'>'+kacir(typeof o[k]==='string'?o[k]:o[k][0]||o[k].ad)+'</option>').join('')+'</select></div>';
-  b+='<div class="form-grid">'+sel('af-s-t','Şekil',Object.keys(AF_SEKILLER).reduce((o,k)=>{o[k]=AF_SEKILLER[k].ad;return o;},{}),S.t)
+  b+='<div class="form-grid">'+sel('af-s-t','Şekil',Object.keys(AF_SEKILLER).reduce((o,k)=>{if(k!=='ayrac'||S.t==='ayrac')o[k]=AF_SEKILLER[k].ad;return o;},{}),S.t)
    +sel('af-s-fm','Dolgu',{duz:'Tek renk',deg:'Degrade (iki renk)',yok:'Dolgu yok (yalnız çizgi)'},S.fm)
    +'<div class="form-alan"><label for="af-s-f1">Renk 1</label><input type="color" id="af-s-f1" value="'+S.f1+'" oninput="afSpDegis()" style="height:38px;"></div><div class="form-alan"><label for="af-s-f2">Renk 2 (degrade)</label><input type="color" id="af-s-f2" value="'+S.f2+'" oninput="afSpDegis()" style="height:38px;"></div>'
    +sl('af-s-fa','Degrade açısı',0,360,5,S.fa,'°')
@@ -10557,7 +10648,7 @@ function afBoyutSecHtml(h){
    +'<option value="">Boyut: '+kacir((AF_OLCU[cur]||AF_OLCU.a4)[1].split(' — ')[0])+'</option>'
    +AF_OLCU_GRUP.map(g=>'<optgroup label="'+g+'">'+Object.keys(AF_OLCU).filter(k=>AF_OLCU[k][0]===g&&k!==cur).map(k=>'<option value="'+k+'">'+kacir(AF_OLCU[k][1])+'</option>').join('')+'</optgroup>').join('')+'</select></label>';
 }
-const AF_BOLUMAD={logo:'🏷️ Logo',baslik:'📰 Başlık',kartlar:'📅 Tarih • saat • yer kartları',konu:'🎤 Hasbihal konusu kutusu',alt:'✍️ Alt yazılar',cerceve:'▭ Çerçeve'};
+const AF_BOLUMAD={logo:'🏷️ Logo',baslik:'📰 Başlık',ayrac:'➖ Ayraç çizgisi',kartlar:'📅 Tarih • saat • yer kartları',konu:'🎤 Hasbihal konusu kutusu',alt:'✍️ Alt yazılar',cerceve:'▭ Çerçeve'};
 function afBolumKartHtml(h){
   const A=afDurum(h),g={};[A.ly,A.tx,A.sp].forEach(a=>(a||[]).forEach(e=>{if(e.gr){g[e.gr]=g[e.gr]||[];g[e.gr].push(!!e.gz);}}));
   const ks=Object.keys(AF_BOLUMAD).filter(k=>g[k]);if(!ks.length)return '';
@@ -10741,6 +10832,86 @@ function syGelistir(kok){
 }
 (function(){let t=0;const go=()=>{clearTimeout(t);t=setTimeout(()=>{try{syGelistir(document);}catch(e){}},80);};
   if(typeof MutationObserver!=='undefined')new MutationObserver(go).observe(document.documentElement,{childList:true,subtree:true});go();})();
+
+/* ====== v102: ayraç çizgisi ====== */
+const AF_AYRAC_AD={duz:'Düz çizgi',kesikli:'Kesikli',noktali:'Noktalı',cift:'Çift çizgi',suslu:'Süslü (elmas)',yildiz:'Yıldızlı',dalga:'Dalgalı',inceuc:'İnce uçlu'};
+function afAyracDim(h){try{const o=afOlcu(h);return {W:o.wd,H:o.hd};}catch(e){return {W:210,H:297};}}
+function afAyracSvg(S,d){
+  const W=Math.max(1,S.w/100*d.W),H=Math.max(.5,S.h/100*d.H),cy=H/2,t=Math.max(.05,S.sw||.35),c=S.sc||S.f1||'#888888',f=S.f1||c,pad=S.ab?Math.min(H*.5,W*.2):0,x1=pad,x2=W-pad,f2=v=>Number(v.toFixed(2));
+  let g='';
+  if(S.ab)g+='<rect x="0" y="0" width="'+f2(W)+'" height="'+f2(H)+'" rx="'+f2(H/2)+'" fill="'+S.abc+'" fill-opacity="'+(S.abo/100)+'"/>';
+  const ln=(a,b,y,ex)=>'<line x1="'+f2(a)+'" y1="'+f2(y)+'" x2="'+f2(b)+'" y2="'+f2(y)+'" stroke="'+c+'" stroke-width="'+f2(t)+'" '+(ex||'stroke-linecap="round"')+'/>';
+  const k=S.ak;
+  if(k==='duz')g+=ln(x1,x2,cy);
+  else if(k==='kesikli')g+=ln(x1,x2,cy,'stroke-linecap="butt" stroke-dasharray="'+f2(t*4)+' '+f2(t*2.6)+'"');
+  else if(k==='noktali')g+=ln(x1,x2,cy,'stroke-linecap="round" stroke-dasharray="0 '+f2(t*2.3)+'"');
+  else if(k==='cift'){const o=t*1.1+.25;g+=ln(x1,x2,cy-o)+ln(x1,x2,cy+o);}
+  else if(k==='suslu'||k==='yildiz'){
+    const r=k==='suslu'?Math.max(t*3.2,2.2):Math.max(t*3.6,2.8),gp=r*1.7,mx=W/2;
+    g+=ln(x1,mx-gp,cy)+ln(mx+gp,x2,cy);
+    if(k==='suslu')g+='<polygon points="'+f2(mx)+','+f2(cy-r)+' '+f2(mx+r*.75)+','+f2(cy)+' '+f2(mx)+','+f2(cy+r)+' '+f2(mx-r*.75)+','+f2(cy)+'" fill="'+f+'"/>';
+    else{const p=[];for(let i=0;i<16;i++){const a=Math.PI*2*i/16-Math.PI/2,rr=i%2?r*.62:r;p.push(f2(mx+Math.cos(a)*rr)+','+f2(cy+Math.sin(a)*rr));}g+='<polygon points="'+p.join(' ')+'" fill="'+f+'"/>';}
+  }else if(k==='dalga'){
+    const a=Math.max(t*1.4,.9),lam=Math.max(6,t*10);let d='M'+f2(x1)+' '+f2(cy);let x=x1,up=1;
+    while(x<x2-.01){const nx=Math.min(x+lam/2,x2);d+=' Q'+f2((x+nx)/2)+' '+f2(cy-up*a*2)+' '+f2(nx)+' '+f2(cy);x=nx;up=-up;}
+    g+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="'+f2(t)+'" stroke-linecap="round"/>';
+  }else if(k==='inceuc'){
+    const th=Math.max(t*1.6,.5);g+='<path d="M'+f2(x1)+' '+f2(cy)+' Q'+f2(W/2)+' '+f2(cy-th)+' '+f2(x2)+' '+f2(cy)+' Q'+f2(W/2)+' '+f2(cy+th)+' '+f2(x1)+' '+f2(cy)+'Z" fill="'+c+'"/>';
+  }
+  return '<svg viewBox="0 0 '+f2(W)+' '+f2(H)+'" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible;">'+g+'</svg>';
+}
+function afAyracBul(A){
+  const L=A.sp||[];return L.find(q=>q.t==='ayrac')||L.find(q=>q.gr==='ayrac')||L.find(q=>q.gr==='baslik'&&q.t==='dikdortgen'&&Number(q.h)<1);
+}
+function afAyracDonustur(h,q){
+  if(q.t==='ayrac')return q;
+  const d=afAyracDim(h),renk=q.f1||'#888888';
+  const hm=6;Object.assign(q,{t:'ayrac',ak:'duz',sc:renk,f1:renk,sw:Math.max(.2,Math.min(2,(q.h||.12)/100*d.H)),h:Math.round(hm/d.H*1000)/10,fm:'duz',gr:'ayrac'});return q;
+}
+function afAyracKartHtml(h){
+  const A=afDurum(h),q0=afAyracBul(A);
+  if(!q0){return A.sb===1?'<div class="kart" id="af-ay-kart" style="padding:10px;margin:0 0 10px;"><b>➖ Ayraç çizgisi</b><p class="alt-yazi" style="margin:4px 0 8px;">Başlığın altına çizgi / süslü ayraç ekler.</p><button type="button" class="btn btn-altin btn-k" onclick="afAyracEkle()">➕ Ayraç çizgisi ekle</button></div>':'';}
+  const q=afSpSay(q0),d=afAyracDim(h),ayr=q.t==='ayrac',chip=(f,a,t,on)=>'<button type="button" class="afs-chip'+(on?' on':'')+'" onclick="'+f+'('+a+')">'+t+'</button>',js=o=>JSON.stringify(o).replace(/"/g,'&quot;');
+  const hmm=Math.round(q.h/100*d.H*10)/10,wmm=q.w;
+  return '<div class="kart" id="af-ay-kart" style="padding:10px;margin:0 0 10px;"><b>➖ Ayraç çizgisi</b>'
+   +'<p class="alt-yazi" style="margin:4px 0 4px;">Çeşit:</p><div class="afs-chips">'+Object.keys(AF_AYRAC_AD).map(k=>chip('afAyracYama',js({ak:k}),AF_AYRAC_AD[k],ayr&&q.ak===k)).join('')+'</div>'
+   +'<div class="form-grid" style="margin-top:8px;">'
+   +'<div class="form-alan"><label for="af-ay-sc">Çizgi rengi</label><input type="color" id="af-ay-sc" value="'+(q.sc||q.f1)+'" oninput="afAyracForm()" style="height:38px;"></div>'
+   +((q.ak==='suslu'||q.ak==='yildiz')?'<div class="form-alan"><label for="af-ay-f1">Süs (elmas / yıldız) rengi</label><input type="color" id="af-ay-f1" value="'+q.f1+'" oninput="afAyracForm()" style="height:38px;"></div>':'')
+   +'<div class="form-alan"><label for="af-ay-sw">Kalınlık: <b id="af-ay-sw-d">'+q.sw+'</b> mm</label><input type="range" id="af-ay-sw" min="0.1" max="4" step="0.1" value="'+q.sw+'" oninput="afAyracForm()"></div>'
+   +'<div class="form-alan"><label for="af-ay-w">Uzunluk: <b id="af-ay-w-d">'+q.w+'</b> %</label><input type="range" id="af-ay-w" min="5" max="100" step="1" value="'+q.w+'" oninput="afAyracForm()"></div>'
+   +'<div class="form-alan"><label for="af-ay-h">Alan yüksekliği: <b id="af-ay-h-d">'+hmm+'</b> mm</label><input type="range" id="af-ay-h" min="1" max="30" step="0.5" value="'+hmm+'" oninput="afAyracForm()"></div>'
+   +'<div class="form-alan"><label for="af-ay-x">Yatay konum: <b id="af-ay-x-d">'+q.x+'</b> %</label><input type="range" id="af-ay-x" min="0" max="100" step="0.5" value="'+q.x+'" oninput="afAyracForm()"></div>'
+   +'<div class="form-alan"><label for="af-ay-y">Dikey konum: <b id="af-ay-y-d">'+q.y+'</b> %</label><input type="range" id="af-ay-y" min="0" max="100" step="0.5" value="'+q.y+'" oninput="afAyracForm()"></div>'
+   +'<div class="form-alan"><label for="af-ay-op">Saydamlık (doluluk): <b id="af-ay-op-d">'+q.op+'</b> %</label><input type="range" id="af-ay-op" min="10" max="100" step="1" value="'+q.op+'" oninput="afAyracForm()"></div></div>'
+   +'<p class="alt-yazi" style="margin:8px 0 4px;">Efekt:</p><div class="afs-chips">'+AF_KU_EFEKT.map(x=>chip('afAyracYama',js({se:x[0],sh:0}),x[1],q.se===x[0]||(!q.se&&!x[0]))).join('')+'</div>'
+   +((q.se&&q.se!=='ic')?'<div class="form-grid" style="margin-top:6px;"><div class="form-alan"><label for="af-ay-sec">Efekt rengi</label><input type="color" id="af-ay-sec" value="'+(q.sec||q.sc||'#000000')+'" oninput="afAyracForm()" style="height:38px;"></div></div>':'')
+   +'<label class="onay" style="display:flex;align-items:center;gap:8px;margin:10px 0 4px;"><input type="checkbox"'+(q.ab?' checked':'')+' onchange="afAyracYama({ab:this.checked?1:0})"> Çizginin arkasına zemin (bant) ekle</label>'
+   +(q.ab?'<div class="form-grid"><div class="form-alan"><label for="af-ay-abc">Zemin rengi</label><input type="color" id="af-ay-abc" value="'+q.abc+'" oninput="afAyracForm()" style="height:38px;"></div><div class="form-alan"><label for="af-ay-abo">Zemin doluluğu: <b id="af-ay-abo-d">'+q.abo+'</b> %</label><input type="range" id="af-ay-abo" min="0" max="100" step="5" value="'+q.abo+'" oninput="afAyracForm()"></div></div>':'')
+   +'<div class="form-butonlar" style="margin-top:8px;"><button type="button" class="btn btn-gri btn-k" onclick="afAyracSil()">🗑️ Ayracı kaldır</button></div></div>';
+}
+function afAyracYama(p){
+  const h=afisHafta();if(!h||seviye()<2)return;const A=afDurum(h),q=afAyracBul(A);if(!q)return;afAyracDonustur(h,q);
+  if(p.ak==='dalga'&&q.h<1.4){q.h=Math.round(9/afAyracDim(h).H*1000)/10;}
+  Object.assign(q,p);afDepo();afisYenile();afAyracKartTazele(h);
+}
+function afAyracForm(){
+  const h=afisHafta();if(!h||seviye()<2)return;const A=afDurum(h),q=afAyracBul(A);if(!q)return;afAyracDonustur(h,q);
+  const g=id=>{const e=$(id);return e?e.value:undefined;},d=afAyracDim(h),p={};
+  if(g('af-ay-sc')!==undefined)p.sc=g('af-ay-sc');if(g('af-ay-f1')!==undefined)p.f1=g('af-ay-f1');else if(q.ak!=='suslu'&&q.ak!=='yildiz')p.f1=p.sc||q.sc;
+  p.sw=Number(g('af-ay-sw'));p.w=Number(g('af-ay-w'));p.h=Math.round(Number(g('af-ay-h'))/d.H*1000)/10;p.x=Number(g('af-ay-x'));p.y=Number(g('af-ay-y'));p.op=Number(g('af-ay-op'));
+  if(g('af-ay-sec')!==undefined)p.sec=g('af-ay-sec');if(g('af-ay-abc')!==undefined)p.abc=g('af-ay-abc');if(g('af-ay-abo')!==undefined)p.abo=Number(g('af-ay-abo'));
+  ['sw','w','h','x','y','op','abo'].forEach(k=>{const e=$('af-ay-'+k+'-d');if(e&&$('af-ay-'+k))e.textContent=$('af-ay-'+k).value;});
+  Object.keys(p).forEach(k=>{if(typeof p[k]==='number'&&!isFinite(p[k]))delete p[k];});
+  Object.assign(q,p);afDepo();afisYenile();
+}
+function afAyracKartTazele(h){const k=$('af-ay-kart');if(!k)return;const d=document.createElement('div');d.innerHTML=afAyracKartHtml(h);const n=d.firstChild;if(!n)return;const bb=n.querySelector(':scope > b');if(bb&&k.closest('details'))bb.remove();k.replaceWith(n);}
+function afAyracEkle(){
+  const h=afisHafta();if(!h||seviye()<2)return;const A=afDurum(h);if(!Array.isArray(A.sp))A.sp=[];const d=afAyracDim(h),R=A.palR||{};
+  A.sp.push({t:'ayrac',ak:'duz',x:50,y:44,w:56,h:Math.round(6/d.H*1000)/10,r:0,fl:0,fm:'duz',f1:R.ik||'#0e1a4b',f2:R.ik||'#0e1a4b',fa:135,sc:R.ik||'#0e1a4b',sw:.35,op:60,sh:0,z:'arka',gr:'ayrac'});
+  afDepo();afisAc(h.id);
+}
+function afAyracSil(){const h=afisHafta();if(!h||seviye()<2)return;const A=afDurum(h),q=afAyracBul(A);if(!q||!confirm('Ayraç çizgisi kaldırılsın mı? (Yeniden ekleyebilirsiniz.)'))return;A.sp.splice(A.sp.indexOf(q),1);afDepo();afisAc(h.id);}
 
 /* ---- Renk paletleri ---- */
 const AF_PALET={
@@ -11054,7 +11225,7 @@ AF_ISKELET.acik={ad:'Kahvaltı programı',yon:'dikey',uyumlu:1,
   if(!L){
     const hh=Math.round(.56*R(29)*10)/10,hb=Math.round(.175*R(88.6)*10)/10;
     sp.push(...G('cerceve',[S('cerceve',50,50,92.4,94,fr,{sc:fr,sw:.3,fm:'yok',op:85})]));
-    sp.push(...G('baslik',[S('dikdortgen',50,44,56,.12,ik,{op:35})]));
+    sp.push(...G('ayrac',[S('ayrac',50,44,56,Math.round(6/(210/K.asp)*1000)/10,ik,{sc:ik,sw:.35,op:45,ak:'duz'})]));
     sp.push(...G('kartlar',[20.1,50,79.9].map(x=>S('yuvarlak',x,55.4,29,hh,kt,{sh:5}))));
     sp.push(...G('konu',[S('yuvarlak',50,77.2,88.6,hb,kt,{sc:P.ac,sw:.3,sh:4,v:'konu'})]));
     if(!P.a)sp.push(...G('logo',[S('yuvarlak',50,16.7,32,Math.round(.78*R(32)*10)/10,kt,{sh:4})]));
@@ -11068,7 +11239,7 @@ AF_ISKELET.acik={ad:'Kahvaltı programı',yon:'dikey',uyumlu:1,
   }else{
     const hh=Math.round(.58*R(14.6)*10)/10,hb=Math.round(.15*R(46)*10)/10;
     sp.push(...G('cerceve',[S('cerceve',50,50,95.6,92,fr,{sc:fr,sw:.3,fm:'yok',op:85})]));
-    sp.push(...G('baslik',[S('dikdortgen',64,28.5,38,.2,ik,{op:35})]));
+    sp.push(...G('ayrac',[S('ayrac',64,28.5,38,Math.round(6/(210/K.asp)*1000)/10,ik,{sc:ik,sw:.35,op:45,ak:'duz'})]));
     sp.push(...G('kartlar',[47.2,64,80.8].map(x=>S('yuvarlak',x,44.5,15.6,hh,kt,{sh:5}))));
     sp.push(...G('konu',[S('yuvarlak',64,73,48,hb,kt,{sc:P.ac,sw:.3,sh:4,v:'konu'})]));
     if(!P.a)sp.push(...G('logo',[S('yuvarlak',19,40,32*k/.6*.6,Math.round(.78*R(32*.6)*10)/10,kt,{sh:4})]));
@@ -11336,7 +11507,7 @@ function afStEditorGoster(h,html){
   const kp=$('af-onz-kap');if(kp){kp.insertAdjacentElement('afterend',boy);const ar=document.createElement('div');ar.className='afst-arac';ar.id='afst-arac';ar.innerHTML='<button type="button" id="af-geri" onclick="afGeri()" title="Geri al (Ctrl+Z)">↶</button><button type="button" id="af-ileri" onclick="afIleri()" title="İleri al (Ctrl+Y)">↷</button><i class="ay"></i><span id="af-sec-ad" class="ad bos">Afişte bir öğeye dokunun</span><button type="button" id="af-ar-ayar" onclick="afAracAyar()" title="Ayarlarını aç (çift tıklama)">⚙️</button><button type="button" id="af-ar-cog" onclick="afAracCogalt()" title="Çoğalt (Ctrl+D)">⧉</button><button type="button" id="af-ar-on" onclick="afAracSira(1)" title="Öne getir">⬆</button><button type="button" id="af-ar-arka" onclick="afAracSira(0)" title="Arkaya gönder">⬇</button><button type="button" id="af-ar-sil" class="tehlike" onclick="afAracSil()" title="Sil (Del)">🗑️</button><button type="button" id="af-ar-birak" onclick="afAracBirak()" title="Seçimi bırak (Esc)">✕</button><button type="button" id="af-ar-gizli" onclick="afGizliAc()" style="display:none"></button>';kp.insertAdjacentElement('beforebegin',ar);}
   const pn={};kap.querySelectorAll('.afst-grup').forEach(e=>pn[e.dataset.k]=e);
   if(poster){const d=document.createElement('div');d.innerHTML=afStBilgiKart(h);pn.icerik.appendChild(d.firstChild);}
-  {const pk=afPaletKart(h)+afKutuKartHtml(h)+rkKartHtml(h);if(pk){const e=document.createElement('div');e.innerHTML=pk;Array.from(e.children).reverse().forEach(x=>pn.tasarim.insertBefore(x,pn.tasarim.firstChild));}}
+  {const pk=afPaletKart(h)+afKutuKartHtml(h)+afAyracKartHtml(h)+rkKartHtml(h);if(pk){const e=document.createElement('div');e.innerHTML=pk;Array.from(e.children).reverse().forEach(x=>pn.tasarim.insertBefore(x,pn.tasarim.firstChild));}}
   const yk=document.createElement('div');yk.innerHTML=afYaziKartHtml(h)+afBolumKartHtml(h)+afFotoAlanKartHtml(h);
   if(poster)Array.from(yk.children).forEach(e=>pn.icerik.appendChild(e));
   Object.keys(G).forEach(k=>G[k].forEach(e=>pn[k].appendChild(e)));
