@@ -733,12 +733,12 @@ nav .grup:nth-of-type(1){--gc:#0b4a72}nav .grup:nth-of-type(2){--gc:#c96a12}nav 
 <div class="form-grid">
 <div class="form-alan"><label for="gl-baslik">Başlık</label><input type="text" id="gl-baslik"></div>
 <div class="form-alan"><label for="gl-etiket">Etiket</label><select id="gl-etiket"></select></div>
-<div class="form-alan" id="gl-hafta-alan"><label for="gl-hafta">Hangi haftanın fotoğrafı?</label><select id="gl-hafta"></select></div>
+<div class="form-alan" id="gl-hafta-alan"><label for="gl-hafta">Hangi haftanın fotoğrafı?</label><select id="gl-hafta" onchange="glHaftaSecildi()"></select><div class="alt-yazi" id="gl-hafta-not" style="margin-top:4px;"></div></div>
 </div>
 </div>
 <div class="kart">
 <h3>🔍 Filtrele</h3>
-<div class="arama-kutu"><input type="search" id="gl-arama" aria-label="Galeride ara" placeholder="Ara..." oninput="glRender()"><select id="gl-hafta-filtre" aria-label="Hafta filtresi" onchange="glRender()"></select></div>
+<div class="arama-kutu"><input type="search" id="gl-arama" aria-label="Galeride ara" placeholder="Ara..." oninput="glRender()"><select id="gl-hafta-filtre" aria-label="Hafta filtresi" onchange="glFiltreHafta()"></select></div>
 <div class="filtre-butonlar" id="gl-filtreler"></div>
 </div>
 <div class="kart"><h3>📸 Resimler</h3><div class="galeri-grid" id="gl-liste"></div></div>
@@ -2199,7 +2199,7 @@ function haftaGunKaydir(n){const e=$('hf-tarih');if(!e||!isoGecerli(e.value))ret
 function haftaHazirlikEkle(id){if(!izin(2))return;const h=haftalar.find(x=>x.id===id);if(!h)return;haftaFormdanAl(h);const k=v('hf-yeni-kisi');if(!k){alert('⚠️ İsim girin.');return;}h.hazirlik.push(k);haftaDepo();haftaKartlariCiz();haftaDetayAc(id);}
 function haftaHazirlikCikar(id,i){if(!izin(2))return;const h=haftalar.find(x=>x.id===id);if(!h)return;haftaFormdanAl(h);h.hazirlik.splice(i,1);haftaDepo();haftaKartlariCiz();haftaDetayAc(id);}
 function haftaIptalDegistir(id){if(!izin(2))return;const h=haftalar.find(x=>x.id===id);if(!h)return;haftaFormdanAl(h);h.iptal=!h.iptal;haftaDepo();haftaKartlariCiz();dashboardCiz();haftaDetayAc(id);}
-function haftaFotolar(id){modalKapat();const b=document.querySelector('.album-sekmeleri button[data-album="kahvalti"]');bolumAc('galeri');albumSec('kahvalti',b);$('gl-hafta-filtre').value=id;glRender();}
+function haftaFotolar(id){glHaftaDokunuldu=true;modalKapat();const b=document.querySelector('.album-sekmeleri button[data-album="kahvalti"]');bolumAc('galeri');albumSec('kahvalti',b);$('gl-hafta-filtre').value=id;if($('gl-hafta'))$('gl-hafta').value=id;glHaftaNot();glRender();}
 
 /* =========================================================
    AFİŞ & DUYURU
@@ -2653,13 +2653,17 @@ async function dsDosyaSil(id){
    ========================================================= */
 const ALBUMLER={kahvalti:{ad:'Kahvaltı',etiketler:[]},etkinlik:{ad:'Etkinlikler',etiketler:['Kamplar','Geziler','Piknikler','Sportif','Kültürel','Diğer']},sunum:{ad:'Sunumlar',etiketler:['Güz Dönemi','Bahar Dönemi','İhtisas','Diğer']}};
 const GL_MAKS=15*1024*1024;
-let glAktifAlbum='kahvalti',glEtiketFiltre='tumu';
+let glAktifAlbum='kahvalti',glEtiketFiltre='tumu',glHaftaDokunuldu=false;
+function glHaftaNot(){const s=$('gl-hafta'),n=$('gl-hafta-not');if(!s||!n)return;const h=haftalar.find(x=>x.id===s.value);n.innerHTML=h?'📌 Yüklenen resimler <b>'+kacir(haftaEtiketi(h))+'</b> haftasına eklenecek.':'⚠️ Hafta seçilmedi: resimler hiçbir haftaya bağlanmaz.';}
+function glHaftaSecildi(){glHaftaDokunuldu=true;glHaftaNot();}
+function glFiltreHafta(){const f=$('gl-hafta-filtre'),s=$('gl-hafta');if(f&&s&&f.value&&haftalar.some(h=>h.id===f.value)){s.value=f.value;glHaftaDokunuldu=true;}glHaftaNot();glRender();}
 function haftaEtiketi(h){return (h.donem==='guz'?'Güz':'Bahar')+' '+h.no+'. hafta – '+h.tarihKisa+(h.iptal?' (iptal)':'');}
 function glHaftaDoldur(){
   const secenek=haftalar.map(h=>'<option value="'+kacir(h.id)+'">'+kacir(haftaEtiketi(h))+'</option>').join('');
   const s=$('gl-hafta'),f=$('gl-hafta-filtre');
   if(s){const o=s.value;s.innerHTML='<option value="">Hafta seçilmedi</option>'+secenek;
-    if(o&&haftalar.some(h=>h.id===o))s.value=o;else{const y=yapilanHaftalar().sort((a,b)=>a.iso<b.iso?-1:1).pop();if(y)s.value=y.id;}}
+    if(o&&haftalar.some(h=>h.id===o))s.value=o;else if(!glHaftaDokunuldu){const y=yapilanHaftalar().sort((a,b)=>a.iso<b.iso?-1:1).pop();if(y)s.value=y.id;}}
+  glHaftaNot();
   if(f){const o=f.value;f.innerHTML='<option value="">Tüm haftalar</option>'+secenek;if(o&&haftalar.some(h=>h.id===o))f.value=o;}
 }
 function glEtiketDoldur(){
@@ -2695,7 +2699,11 @@ function glSurukleBagla(){
 let _glMesgul=false;
 async function glDosyaIsle(liste){
   if(!izin(2))return;if(_glMesgul){bildir('⏳ Önceki yükleme sürüyor…');return;}
-  const dosyalar=Array.from(liste);_glMesgul=true;let ok=0;const hatalar=[];
+  const dosyalar=Array.from(liste);
+  if(glAktifAlbum==='kahvalti'&&!glHaftaDokunuldu){const sv=$('gl-hafta').value,hh=haftalar.find(x=>x.id===sv);
+    if(!confirm('Bu '+dosyalar.length+' resim '+(hh?'“'+haftaEtiketi(hh)+'” haftasına':'hiçbir haftaya bağlanmadan')+' eklenecek (otomatik seçim).\n\nDoğru hafta bu mu? Değilse “İptal”e basıp yukarıdan “Hangi haftanın fotoğrafı?” kutusundan doğru haftayı seçin.')){$('gl-dosya').value='';return;}
+    glHaftaDokunuldu=true;}
+  _glMesgul=true;let ok=0;const hatalar=[];
   const baslik=v('gl-baslik'),etiket=$('gl-etiket').disabled?'':$('gl-etiket').value,hafta=glAktifAlbum==='kahvalti'?$('gl-hafta').value:'';
   try{
     for(let n=0;n<dosyalar.length;n++){
@@ -2712,7 +2720,7 @@ async function glDosyaIsle(liste){
   }finally{_glMesgul=false;$('gl-dosya').value='';}
   if(ok){$('gl-baslik').value='';}
   glRender();haftaKartlariCiz();
-  bildir(ok?('✅ '+ok+' resim eklendi'+(hatalar.length?' • '+hatalar.length+' hata':'')):'⚠️ Resim eklenemedi',3500);
+  bildir(ok?('✅ '+ok+' resim eklendi'+((hafta&&haftalar.find(x=>x.id===hafta))?' → '+haftaEtiketi(haftalar.find(x=>x.id===hafta)):'')+(hatalar.length?' • '+hatalar.length+' hata':'')):'⚠️ Resim eklenemedi',3500);
   if(hatalar.length)alert('Bazı dosyalar eklenemedi:\n• '+hatalar.join('\n• '));
 }
 function glDuzenle(id){
@@ -4612,9 +4620,165 @@ function hocaOneri(h){
   if(!hListesi.length)return '';
   return '<div class="alt-yazi" style="margin:6px 0 2px;">👤 Bu tarihte müsait hocalar (dokununca sunumcuya yazılır):</div><div>'+(m.length?m.map(x=>'<button type="button" class="chip-btn" data-id="'+kacir(x.id)+'" onclick="sunumcuSec(this.dataset.id)">'+kacir(x.ad)+'</button> ').join(''):'<span class="alt-yazi">Müsait hoca yok — hepsi bu tarihte işaretli.</span>')+'</div>';
 }
+
+/* ---------- SAYFA DÜZENİ (Word benzeri) – hasbihal notları ---------- */
+const SD_BOY={A3:[297,420],A4:[210,297],A5:[148,210],A6:[105,148],B5:[176,250],Letter:[216,279],Legal:[216,356]};
+const SD_VAR={bo:'A4',yn:'d',mr:15,sut:1,ab:8,cz:0,hz:'j',hc:1,sa:1.5,pa:2.5,gi:0,pt:11,f:'sans',h1:20,h2:15,h3:12,hr:'#0b4a72',hh:'l',ust:1,sy:1,ow:210,oh:297,ob:1};
+const SD_SAYI=['mr','sut','ab','cz','hc','sa','pa','gi','pt','h1','h2','h3','ust','sy','ow','oh','ob'];
+function sdAl(h){const o=Object.assign({},SD_VAR,(h&&h.sd&&typeof h.sd==='object')?h.sd:{});SD_SAYI.forEach(k=>{o[k]=Number(o[k]);if(!isFinite(o[k]))o[k]=SD_VAR[k];});if(!/^#[0-9a-f]{6}$/i.test(o.hr))o.hr=SD_VAR.hr;return o;}
+function sdBoy(sd){let b=sd.bo==='Ozel'?[Math.max(50,sd.ow),Math.max(50,sd.oh)]:(SD_BOY[sd.bo]||SD_BOY.A4).slice();const mn=Math.min(b[0],b[1]),mx=Math.max(b[0],b[1]);return sd.yn==='y'?[mx,mn]:[mn,mx];}
+function sdIc(t){return kacir(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/__(.+?)__/g,'<u>$1</u>').replace(/\*(.+?)\*/g,'<i>$1</i>');}
+function sdGovde(m){const L=String(m||'').split(/\r?\n/);let o='',liste=false,par=[];
+  const bit=()=>{if(par.length){o+='<p>'+par.map(sdIc).join('<br>')+'</p>';par=[];}};
+  const lk=()=>{if(liste){o+='</ul>';liste=false;}};
+  L.forEach(s=>{let x;
+    if((x=s.match(/^(#{1,3})\s+(.*)$/))){bit();lk();o+='<h'+x[1].length+'>'+sdIc(x[2])+'</h'+x[1].length+'>';}
+    else if((x=s.match(/^\s*[-•]\s+(.*)$/))){bit();if(!liste){o+='<ul>';liste=true;}o+='<li>'+sdIc(x[1])+'</li>';}
+    else if(!s.trim()){bit();lk();}
+    else{lk();par.push(s);}});
+  bit();lk();return o;}
+function sdCss(sd,onz){
+  const b=sdBoy(sd),ser=sd.f==='serif'?"Georgia,'Times New Roman',serif":"'Segoe UI',Arial,Helvetica,sans-serif";
+  const al=sd.hz==='j'?'justify':sd.hz==='c'?'center':'left',hal=sd.hh==='j'?'justify':sd.hh==='c'?'center':'left';
+  return '.sd{'+(onz?'width:'+b[0]+'mm;min-height:'+b[1]+'mm;padding:'+sd.mr+'mm;box-sizing:border-box;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.25);':'')+'color:#222;font:'+sd.pt+'pt/'+sd.sa+' '+ser+';-webkit-print-color-adjust:exact;print-color-adjust:exact;}'
+   +'.sd-c{column-count:'+sd.sut+';column-gap:'+sd.ab+'mm;'+(sd.cz&&sd.sut>1?'column-rule:.35mm solid #b8b8b8;':'')+'text-align:'+al+';hyphens:'+(sd.hc?'auto':'manual')+';-webkit-hyphens:'+(sd.hc?'auto':'manual')+';overflow-wrap:break-word;}'
+   +'.sd p{margin:0 0 '+sd.pa+'mm;text-indent:'+sd.gi+'mm;orphans:2;widows:2}.sd ul{margin:0 0 '+sd.pa+'mm;padding-left:6mm}.sd li{margin-bottom:.8mm}'
+   +'.sd h1,.sd h2,.sd h3{color:'+sd.hr+';font-weight:800;line-height:1.2;margin:'+(sd.pa*1.6)+'mm 0 '+(sd.pa*.8)+'mm;text-align:'+hal+';text-indent:0;hyphens:'+(sd.hh==='j'?'manual':'auto')+';-webkit-hyphens:'+(sd.hh==='j'?'manual':'auto')+';break-after:avoid;page-break-after:avoid}'
+   +'.sd h1{font-size:'+sd.h1+'pt;'+(sd.sy&&sd.sut>1?'column-span:all;':'')+'}.sd h2{font-size:'+sd.h2+'pt}.sd h3{font-size:'+sd.h3+'pt}.sd>.sd-c>:first-child{margin-top:0}'
+   +'.sd-ust{border-bottom:.6mm solid '+sd.hr+';margin-bottom:5mm;padding-bottom:2.5mm}.sd-ust b{display:block;font-size:'+(sd.h1+2)+'pt;color:'+sd.hr+';line-height:1.2}.sd-ust span{font-size:'+Math.max(8,sd.pt-1)+'pt;color:#555}';
+}
+function sdDoc(h,metin,sd,onz){
+  const ust=sd.ust&&(h.seminerKonu||h.seminerSunumcu)?'<div class="sd-ust"><b>'+kacir(h.seminerKonu||'Hasbihal notları')+'</b><span>'+kacir([h.tarih,h.seminerSunumcu?'Sunum: '+h.seminerSunumcu:''].filter(Boolean).join(' • '))+'</span></div>':'';
+  return '<div class="sd" lang="tr">'+ust+'<div class="sd-c">'+sdGovde(metin)+'</div></div>';
+}
+
+/* ---- yapıştırma: biçimi koru + otomatik başlık ---- */
+const SD_BLOK=new Set(['p','div','h1','h2','h3','h4','h5','h6','li','ul','ol','table','thead','tbody','tr','td','th','blockquote','pre','section','article','header','footer']);
+function sdHtmlMd(html){
+  const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script,style,head,meta,title').forEach(e=>e.remove());
+  const out=[];let buf='';
+  const strip=t=>t.replace(/[\u0001-\u0006]/g,'');
+  const fin=t=>{
+    [['\u0001','\u0002','**'],['\u0003','\u0004','*'],['\u0005','\u0006','__']].forEach(q=>{t=t.replace(new RegExp(q[0]+'([^'+q[1]+']*)'+q[1],'g'),(m,x)=>x.trim()?x.match(/^\s*/)[0]+q[2]+x.trim()+q[2]+x.match(/\s*$/)[0]:x);});
+    return t;};
+  function bas(lv,li){
+    const raw=buf;buf='';const t=raw.replace(/[ \t\r\f]+/g,' ').replace(/ ?\n ?/g,'\n').trim();if(!strip(t).trim())return;
+    const sade=strip(t).trim();
+    if(lv)out.push({t:'#'.repeat(lv)+' '+sade.replace(/\n/g,' '),h:1});
+    else if(li)out.push({t:'- '+fin(t).replace(/\n/g,' '),li:1});
+    else out.push({t:fin(t),kalin:/^\u0001[^\u0001\u0002]*\u0002$/.test(t)&&sade.length<=90&&!/[.!?;,]$/.test(sade),sade});
+  }
+  function yuru(n){
+    if(n.nodeType===3){buf+=n.nodeValue.replace(/\s+/g,' ');return;}
+    if(n.nodeType!==1)return;
+    const t=n.tagName.toLowerCase();
+    if(t==='br'){buf+='\n';return;}
+    if(SD_BLOK.has(t)){
+      bas(0,false);const hl=/^h([1-6])$/.exec(t);
+      n.childNodes.forEach(yuru);bas(hl?Math.min(3,+hl[1]):0,t==='li');return;}
+    const sy=(n.getAttribute('style')||'').toLowerCase();
+    const b=t==='b'||t==='strong'||/font-weight:\s*(bold|[6-9]00)/.test(sy),i=t==='i'||t==='em'||/font-style:\s*italic/.test(sy),u=t==='u'||/text-decoration[^;]*underline/.test(sy);
+    buf+=(b?'\u0001':'')+(i?'\u0003':'')+(u?'\u0005':'');n.childNodes.forEach(yuru);buf+=(u?'\u0006':'')+(i?'\u0004':'')+(b?'\u0002':'');
+  }
+  yuru(d.body);bas(0,false);
+  const cok=out.length>1;let r='',onceLi=false;
+  out.forEach(x=>{let t=x.t;if(!x.h&&!x.li&&x.kalin&&cok)t='## '+x.sade;r+=(r?(x.li&&onceLi?'\n':'\n\n'):'')+t;onceLi=!!x.li;});
+  return r;
+}
+function sdOtoBaslik(m){
+  const L=String(m).split('\n');
+  return L.map((l,i)=>{
+    const t=l.trim();if(t.length<3||t.length>80||/^(#{1,3}\s|[-•*]\s|\*\*|__)/.test(t)||/[.!?;,]$/.test(t))return l;
+    const onceBos=i===0||!L[i-1].trim(),sonra=L[i+1]===undefined?'':L[i+1].trim();
+    if(!onceBos)return l;
+    const harf=/[A-Za-zÇĞİÖŞÜçğıöşü]/.test(t);
+    if(/^\d+\.\d+(\.\d+)*[.)]?\s+\S/.test(t))return '### '+t;
+    if(/^(\d+[.)]|[IVX]+[.)]|[A-Z]\))\s+\S/.test(t)&&t.split(/\s+/).length<=10&&!/\w[.]\s+\w/.test(t))return '## '+t;
+    if(/^(BÖLÜM|Bölüm|KISIM|Kısım|GİRİŞ|SONUÇ)\b/.test(t))return '## '+t;
+    if(harf&&t.toLocaleUpperCase('tr')===t&&t.split(/\s+/).length<=10)return '## '+t;
+    if(sonra&&sonra.length>t.length+25&&t.split(/\s+/).length<=8&&!/^\d+$/.test(t)&&!/[:]$/.test(t)&&t.length<=60)return '## '+t;
+    if(/:$/.test(t)&&t.split(/\s+/).length<=6&&sonra)return '### '+t.slice(0,-1);
+    return l;}).join('\n');
+}
+function sdYapistir(e){
+  const cd=e.clipboardData,t=e.target;if(!cd||!t)return;const h=sdHafta(t.dataset.h),sd=sdAl(h);
+  const html=cd.getData('text/html'),txt=cd.getData('text/plain');let m='';
+  if(html&&/<(p|div|h[1-6]|b|strong|i|em|u|li|span|br|table)\b/i.test(html)){try{m=sdHtmlMd(html);}catch(x){m='';}}
+  if(!m.trim())m=txt;if(!m)return;
+  m=m.replace(/\r/g,'').replace(/ /g,' ');
+  if(sd.ob&&m.indexOf('\n')>=0)m=sdOtoBaslik(m);
+  e.preventDefault();t.setRangeText(m,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));
+}
+function sdTumBaslik(){const t=$('hf-ozet');if(!t)return;const y=sdOtoBaslik(t.value);if(y===t.value){alert('Başlık olabilecek yeni satır bulunamadı.');return;}t.value=y;t.dispatchEvent(new Event('input'));}
+function sdHafta(id){return haftalar.find(x=>esit(x.id,id));}
+function sdOnizle(id){
+  const h=sdHafta(id),kap=$('sd-kap'),ta=$('hf-ozet');if(!h||!kap)return;
+  const sd=sdAl(h),b=sdBoy(sd);
+  kap.innerHTML='<style>'+sdCss(sd,true)+'</style><div id="sd-sy" style="transform-origin:0 0;position:relative">'+sdDoc(h,ta?ta.value:h.ozet,sd,true)+'</div>';
+  const sy=$('sd-sy'),pw=b[0]*3.7795,k=Math.min(1,(kap.clientWidth||320)/pw);
+  sy.style.transform='scale('+k+')';sy.style.width=pw+'px';
+  const el=sy.firstChild;
+  el.style.backgroundImage='repeating-linear-gradient(to bottom,transparent 0,transparent calc('+b[1]+'mm - 1px),#d9534f calc('+b[1]+'mm - 1px),#d9534f '+b[1]+'mm)';
+  kap.style.height=Math.ceil(sy.offsetHeight*k)+'px';
+  const n=Math.max(1,Math.ceil(sy.offsetHeight/(b[1]*3.7795)-0.02));
+  const e=$('sd-say');if(e)e.textContent=sd.bo==='Ozel'?'Özel '+b[0]+'×'+b[1]+' mm':(sd.bo+' '+(sd.yn==='y'?'yatay':'dikey'))+' • yaklaşık '+n+' sayfa';
+}
+let sdZ=0;function sdGec(id){clearTimeout(sdZ);sdZ=setTimeout(()=>sdOnizle(id),150);}
+function sdAyar(id,k,v){
+  if(!izin(2))return;const h=sdHafta(id);if(!h)return;
+  h.sd=Object.assign({},h.sd||{});h.sd[k]=SD_SAYI.includes(k)?Number(v):v;haftaDepo();
+  if(k==='bo'||k==='yn'||k==='sut'){const o=$('sd-ozel');if(o)o.style.display=h.sd.bo==='Ozel'?'':'none';}
+  sdOnizle(id);
+}
+function sdSifirla(id){if(!izin(2))return;const h=sdHafta(id);if(!h||!confirm('Sayfa düzeni varsayılana dönsün mü? (Notların silinmez)'))return;delete h.sd;haftaDepo();const k=$('sd-panel-kap');if(k)k.innerHTML=sdPanel(h);sdOnizle(id);}
+function sdSar(a,b){const t=$('hf-ozet');if(!t)return;const s=t.selectionStart,e=t.selectionEnd,x=t.value.slice(s,e)||'metin';t.setRangeText(a+x+b,s,e,'select');t.focus();t.dispatchEvent(new Event('input'));}
+function sdSatir(p){const t=$('hf-ozet');if(!t)return;let s=t.value.lastIndexOf('\n',t.selectionStart-1)+1,e=t.value.indexOf('\n',t.selectionEnd);if(e<0)e=t.value.length;
+  const bl=t.value.slice(s,e).split('\n').map(l=>{const t2=l.replace(/^(#{1,3}\s+|[-•]\s+)/,'');return l.startsWith(p)?t2:p+t2;}).join('\n');t.setRangeText(bl,s,e,'select');t.focus();t.dispatchEvent(new Event('input'));}
+function sdYazdir(id){
+  const h=sdHafta(id),ta=$('hf-ozet');if(!h)return;const sd=sdAl(h),b=sdBoy(sd);
+  const d='<!doctype html><html lang="tr"><meta charset="utf-8"><title>'+kacir((h.seminerKonu||'Hasbihal notları')+' - '+(h.tarih||''))+'</title><style>@page{size:'+b[0]+'mm '+b[1]+'mm;margin:'+sd.mr+'mm}html,body{margin:0}'+sdCss(sd,false)
+   +'.no-print{position:sticky;top:0;background:#fff;padding:8px;text-align:right;border-bottom:1px solid #ddd}.no-print button{background:#0b4a72;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:700;cursor:pointer}@media screen{.sd{max-width:'+b[0]+'mm;margin:10px auto;padding:'+sd.mr+'mm;background:#fff;box-shadow:0 1px 8px rgba(0,0,0,.25)}body{background:#eee}}@media print{.no-print{display:none}}</style>'
+   +'<div class="no-print"><button onclick="window.print()">🖨️ Yazdır / PDF kaydet</button></div>'+sdDoc(h,ta?ta.value:h.ozet,sd,false)+'</html>';
+  const u=URL.createObjectURL(new Blob([d],{type:'text/html'}));if(!window.open(u,'_blank'))alert('⚠️ Açılır pencere engellendi. Tarayıcıda bu site için açılır pencereye izin verin.');
+}
+function sdSel(h,sd,k,et,op){return '<div class="form-alan"><label>'+et+'</label><select data-h="'+kacir(h.id)+'" onchange="sdAyar(this.dataset.h,\''+k+'\',this.value)">'+op.map(o=>'<option value="'+o[0]+'"'+(String(sd[k])===String(o[0])?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>';}
+function sdNum(h,sd,k,et,mn,mx,st){return '<div class="form-alan"><label>'+et+'</label><input type="number" inputmode="decimal" min="'+mn+'" max="'+mx+'" step="'+st+'" value="'+sd[k]+'" data-h="'+kacir(h.id)+'" onchange="this.value=Math.min('+mx+',Math.max('+mn+',parseFloat(this.value)||'+mn+'));sdAyar(this.dataset.h,\''+k+'\',this.value)"></div>';}
+function sdPanel(h){
+  const sd=sdAl(h),ev=[[1,'Evet'],[0,'Hayır']];
+  return '<div class="form-grid">'
+   +sdSel(h,sd,'bo','Sayfa boyutu',Object.keys(SD_BOY).map(k=>[k,k+' ('+SD_BOY[k][0]+'×'+SD_BOY[k][1]+')']).concat([['Ozel','Özel ölçü…']]))
+   +sdSel(h,sd,'yn','Yön',[['d','Dikey'],['y','Yatay']])
+   +'<div id="sd-ozel" class="form-genis" style="'+(sd.bo==='Ozel'?'':'display:none')+'"><div class="form-grid">'+sdNum(h,sd,'ow','Genişlik (mm)',50,600,1)+sdNum(h,sd,'oh','Yükseklik (mm)',50,900,1)+'</div></div>'
+   +sdSel(h,sd,'mr','Kenar boşluğu',[[8,'Dar (8 mm)'],[12,'Orta (12 mm)'],[15,'Normal (15 mm)'],[20,'Geniş (20 mm)'],[25,'Çok geniş (25 mm)']].concat([10,18,22,30].includes(sd.mr)||[8,12,15,20,25].includes(sd.mr)?[]:[[sd.mr,sd.mr+' mm']]))
+   +sdSel(h,sd,'sut','Sütun sayısı',[[1,'1 sütun'],[2,'2 sütun'],[3,'3 sütun'],[4,'4 sütun']])
+   +sdNum(h,sd,'ab','Sütun arası boşluk (mm)',2,30,1)+sdSel(h,sd,'cz','Sütun arası çizgi',[[0,'Yok'],[1,'Var']])
+   +sdSel(h,sd,'hz','Yazı hizası',[['j','İki yana yaslı'],['l','Sola'],['c','Ortaya']])
+   +sdSel(h,sd,'hc','Otomatik heceleme',[[1,'Açık (Türkçe)'],[0,'Kapalı']])
+   +sdSel(h,sd,'f','Yazı tipi',[['sans','Sade (Segoe/Arial)'],['serif','Kitap (Georgia)']])
+   +sdNum(h,sd,'pt','Yazı boyutu (punto)',7,24,.5)+sdNum(h,sd,'sa','Satır aralığı',1,2.5,.05)
+   +sdNum(h,sd,'pa','Paragraf aralığı (mm)',0,12,.5)+sdNum(h,sd,'gi','İlk satır girintisi (mm)',0,20,1)
+   +sdNum(h,sd,'h1','Başlık 1 (punto)',10,48,1)+sdNum(h,sd,'h2','Başlık 2 (punto)',9,36,1)+sdNum(h,sd,'h3','Başlık 3 (punto)',8,28,1)
+   +'<div class="form-alan"><label>Başlık rengi</label><input type="color" value="'+sd.hr+'" data-h="'+kacir(h.id)+'" onchange="sdAyar(this.dataset.h,\'hr\',this.value)"></div>'
+   +sdSel(h,sd,'hh','Başlık hizası (iki yana yaslıda heceleme olmaz)',[['l','Sola'],['c','Ortaya'],['j','İki yana yaslı']])
+   +sdSel(h,sd,'ob','Yapıştırınca başlıkları otomatik algıla',ev)+sdSel(h,sd,'sy','Başlık 1 tüm sütunları kaplasın',ev)+sdSel(h,sd,'ust','Belge başlığı (konu, tarih, sunum)',ev)
+   +'</div><div class="form-butonlar"><button type="button" class="btn btn-gri" data-h="'+kacir(h.id)+'" onclick="sdSifirla(this.dataset.h)">↩ Varsayılan düzen</button></div>';
+}
+function sdKutu(h){
+  const id=kacir(h.id),B=(t,f,ti)=>'<button type="button" class="chip-btn" title="'+ti+'" onmousedown="event.preventDefault()" onclick="'+f+'">'+t+'</button>';
+  return '<div class="form-alan form-genis"><label for="hf-ozet">Hasbihal özeti / alınan notlar (ileride aramada çıkar)</label>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px">'+B('<b>B</b>',"sdSar('**','**')",'Kalın')+B('<i>I</i>',"sdSar('*','*')",'İtalik')+B('<u>U</u>',"sdSar('__','__')",'Altı çizili')
+   +B('Başlık 1',"sdSatir('# ')",'Büyük başlık')+B('Başlık 2',"sdSatir('## ')",'Alt başlık')+B('Başlık 3',"sdSatir('### ')",'Küçük başlık')+B('• Liste',"sdSatir('- ')",'Madde işareti')+B('✨ Başlıkları algıla',"sdTumBaslik()",'Kısa, büyük harfli veya numaralı satırları başlık yapar')+'</div>'
+   +'<textarea id="hf-ozet" maxlength="20000" style="min-height:160px" data-h="'+id+'" onpaste="sdYapistir(event)" oninput="sdGec(\''+id+'\')">'+kacir(h.ozet||'')+'</textarea>'
+   +'<div class="alt-yazi" style="margin-top:3px">Yazım: <code># Başlık</code>, <code>## Alt başlık</code>, <code>- madde</code>, <code>**kalın**</code>, <code>*italik*</code>, <code>__altı çizili__</code>. Word/web’den yapıştırınca kalın, italik, başlık ve listeler korunur; kısa/büyük harfli/numaralı satırlar otomatik başlık olur (kalın görünür: aşağıdaki önizlemede). Önceki düz notlarınız olduğu gibi kalır.</div></div>'
+   +'<details class="form-alan form-genis" open style="margin:6px 0" ontoggle="if(this.open)sdOnizle(\''+id+'\')"><summary style="cursor:pointer;font-weight:700;color:var(--mavi)">📄 Sayfa düzeni ve önizleme</summary>'
+   +'<div id="sd-panel-kap" style="margin-top:8px">'+sdPanel(h)+'</div>'
+   +'<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 4px"><b>Önizleme</b><span class="alt-yazi" id="sd-say"></span></div>'
+   +'<div id="sd-kap" style="background:#ccd3da;border-radius:8px;padding:0;overflow:hidden;min-height:60px"></div><div class="alt-yazi">Kırmızı çizgi sayfa sonunu gösterir.</div>'
+   +'<div class="form-butonlar" style="margin-top:6px"><button type="button" class="btn btn-mavi" onclick="sdYazdir(\''+id+'\')">🖨️ Yazdır / PDF</button></div></details></div>';
+}
 function arsivAlanlari(h){
   return '<h4 class="alt-baslik">🗃️ Hasbihal Arşivi</h4>'+hocaOneri(h)
-    +'<div class="form-grid"><div class="form-alan form-genis"><label for="hf-ozet">Hasbihal özeti / alınan notlar (ileride aramada çıkar)</label><textarea id="hf-ozet" maxlength="3000">'+kacir(h.ozet||'')+'</textarea></div>'
+    +'<div class="form-grid">'+sdKutu(h)
     +'<div class="form-alan form-genis"><label for="hf-kaynak">Kaynaklar / sunum bağlantısı</label><input type="text" id="hf-kaynak" maxlength="400" value="'+kacir(h.kaynak||'')+'" placeholder="Kitap, makale, sunum dosyası veya bağlantı"></div></div>';
 }
 
