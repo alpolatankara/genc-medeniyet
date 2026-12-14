@@ -4710,6 +4710,12 @@ function sdYapistir(e){
   e.preventDefault();t.setRangeText(m,t.selectionStart,t.selectionEnd,'end');t.dispatchEvent(new Event('input'));
 }
 function sdTumBaslik(){const t=$('hf-ozet');if(!t)return;const y=sdOtoBaslik(t.value);if(y===t.value){alert('Başlık olabilecek yeni satır bulunamadı.');return;}t.value=y;t.dispatchEvent(new Event('input'));}
+function sdRapor(h){
+  if(!h||!String(h.ozet||'').trim())return '';
+  const sd=sdAl(h),b=sdBoy(sd),ozel=!!(h.sd&&(sd.bo!=='A4'||sd.yn!=='d'));
+  const css=sdCss(sd,false).replace(/\.sd([ {>])/g,'.sd.rp-sd$1');
+  return '<style>'+css+'.sd.rp-sd{margin:10px 0;padding:0}.sd.rp-sd h1,.sd.rp-sd h2,.sd.rp-sd h3{border:0;padding:0;background:none;box-shadow:none;letter-spacing:0;text-transform:none}'+(ozel?'@page sdnot{size:'+b[0]+'mm '+b[1]+'mm;margin:'+sd.mr+'mm}.sd.rp-sd{page:sdnot;break-before:page;break-after:page;page-break-before:always;page-break-after:always}':'')+'</style>'+sdDoc(h,h.ozet,sd,false).replace('<div class="sd" lang="tr">','<div class="sd rp-sd" lang="tr">');
+}
 function sdHafta(id){return haftalar.find(x=>esit(x.id,id));}
 function sdOnizle(id){
   const h=sdHafta(id),kap=$('sd-kap'),ta=$('hf-ozet');if(!h||!kap)return;
@@ -5029,7 +5035,7 @@ function haftaRapor(id){
   b+='<div class="rp-ust"><img src="'+GORSEL_VAKIF+'" alt=""><div><h1>'+kacir(h.no+'. Hafta Program Raporu')+'</h1><div class="rp-alt">Üniversiteli Gençler '+(hKahvalti(h)?'Kahvaltıda Buluşuyor':kacir(hEtk(h)))+' • '+kacir(h.tarih)+' • '+kacir(hSaat(h))+'</div><div class="rp-alt">'+kacir(hYer(h))+'</div></div></div>';
   if(h.iptal)b+='<div class="rp-uyari">Bu hafta iptal edildi.</div>';
   b+='<div class="rp-kutular"><div><b>'+top+'</b><span>Toplam katılım</span></div><div><b>'+h.yoklama.length+'</b><span>Kayıtlı katılımcı</span></div><div><b>'+(h.misafir||0)+'</b><span>Misafir</span></div><div><b>'+d.ilk.length+'</b><span>İlk kez gelen</span></div><div><b>'+(an?f1(an.genel):'–')+'</b><span>Süreç anketi (5 üzerinden)</span></div></div>';
-  b+='<h2>1. Program</h2><table class="rp-t"><tr><th>Hasbihal konusu</th><td>'+kacir(h.seminerKonu||'—')+'</td></tr><tr><th>Sunum yapan</th><td>'+kacir(h.seminerSunumcu||'—')+'</td></tr><tr><th>Kahvaltı menüsü</th><td>'+kacir(h.menu||'—')+'</td></tr><tr><th>Hazırlık ekibi</th><td>'+kacir((h.hazirlik||[]).join(', ')||'—')+'</td></tr>'+(h.ozet?'<tr><th>Hasbihal özeti / notlar</th><td>'+kacir(h.ozet).replace(/\n/g,'<br>')+'</td></tr>':'')+(h.kaynak?'<tr><th>Kaynaklar</th><td>'+kacir(h.kaynak)+'</td></tr>':'')+'</table>';
+  b+='<h2>1. Program</h2><table class="rp-t"><tr><th>Hasbihal konusu</th><td>'+kacir(h.seminerKonu||'—')+'</td></tr><tr><th>Sunum yapan</th><td>'+kacir(h.seminerSunumcu||'—')+'</td></tr><tr><th>Kahvaltı menüsü</th><td>'+kacir(h.menu||'—')+'</td></tr><tr><th>Hazırlık ekibi</th><td>'+kacir((h.hazirlik||[]).join(', ')||'—')+'</td></tr>'+(h.kaynak?'<tr><th>Kaynaklar</th><td>'+kacir(h.kaynak)+'</td></tr>':'')+'</table>'+sdRapor(h);
   b+='<h2>2. Katılım</h2><p>Bu hafta <b>'+top+'</b> kişi katıldı'+(fark!==null?' (geçen haftaya göre <b>'+(fark>0?'+':'')+fark+'</b>)':'')+'. Bu dönemin ortalaması: <b>'+f1(d.donemOrt)+'</b>.'+((o.ks+o.s+o.x)?' WhatsApp yanıtları: kahvaltı <b>'+o.ks+'</b>, yalnız hasbihal <b>'+o.s+'</b>, gelmeyecek <b>'+o.x+'</b>, yanıt yok <b>'+o.yok+'</b>.':'')+'</p>';
   {const nd=kListesi.filter(k=>{const e=(h.cevap||{})[String(k.id)];return e&&e.c==='x'&&e.n;});if(nd.length)b+='<p class="rp-alt">Gelemeyeceğini belirtenlerin nedenleri: '+nd.map(k=>kacir(k.ad)+' (“'+kacir(h.cevap[String(k.id)].n)+'”)').join('; ')+'</p>';}
   b+='<div class="rp-trend">'+d.trend.map(x=>'<div class="'+(x.id===h.id?'bu':'')+'"><span>'+katilimSay(x)+'</span><i style="height:'+Math.max(3,Math.round(katilimSay(x)/max*70))+'px"></i><em>'+x.iso.slice(8)+'/'+x.iso.slice(5,7)+'</em></div>').join('')+'</div>';
