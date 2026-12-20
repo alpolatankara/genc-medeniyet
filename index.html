@@ -572,7 +572,7 @@ nav .grup:nth-of-type(1){--gc:#0b4a72}nav .grup:nth-of-type(2){--gc:#c96a12}nav 
 <section id="kahvalti">
 <h2>🍳 Üniversiteli Gençler Kahvaltıda Buluşuyor</h2>
 <p class="alt-yazi">Genellikle Cumartesi 10.30 • Medeniyet Vakfı Ankara Şubesi – Hacı Bayram • tarihler elle ayarlanabilir</p>
-<div class="form-butonlar giris-gerekli" style="margin:6px 0;"><button type="button" class="btn btn-altin btn-k" onclick="konuArsivAc()">🎤 Konu Arşivi &amp; Rapor</button><button type="button" class="btn btn-mavi btn-k admin-only" onclick="takvimDuzenle()">📅 Kahvaltı Tarihlerini Düzenle</button><button type="button" class="btn btn-yesil btn-k admin-only" onclick="planAc()">🗓️ Menü &amp; Konu Planı</button></div>
+<div class="form-butonlar giris-gerekli" style="margin:6px 0;"><button type="button" class="btn btn-altin btn-k" onclick="konuArsivAc()">🎤 Konu Arşivi &amp; Rapor</button><button type="button" class="btn btn-yesil btn-k admin-only" onclick="ozdAc()">💌 Özel Davet (ayın son haftası)</button><button type="button" class="btn btn-mavi btn-k admin-only" onclick="takvimDuzenle()">📅 Kahvaltı Tarihlerini Düzenle</button><button type="button" class="btn btn-yesil btn-k admin-only" onclick="planAc()">🗓️ Menü &amp; Konu Planı</button></div>
 <div class="donem-sekmeleri">
 <button data-donem="guz" class="aktif" onclick="donemSec('guz', this)">🍂 1. Dönem (Güz) – 14 Hafta</button>
 <button data-donem="bahar" onclick="donemSec('bahar', this)">🌸 2. Dönem (Bahar) – 14 Hafta</button>
@@ -5773,7 +5773,7 @@ function talimatAyar(){
 }
 function talimatSaatYaz(s){return String(s||'').replace(':','.');}
 function talimatBeklenen(h){
-  let n=0;Object.values((h&&h.cevap)||{}).forEach(c=>{if(c&&c.c==='ks')n++;});
+  let n=0;Object.keys((h&&h.cevap)||{}).forEach(kid=>{const c=h.cevap[kid];if(c&&c.c==='ks')n+=Math.max(1,Number(h.ozd&&h.ozd[kid]&&h.ozd[kid].n)||1);});
   if(n)return{n,kaynak:'yanıt'};
   const son=yapilanHaftalar().sort((a,b)=>a.iso<b.iso?-1:1).slice(-4).map(katilimSay).filter(x=>x>0);
   if(son.length)return{n:Math.round(son.reduce((a,b)=>a+b,0)/son.length),kaynak:'tahmin'};
@@ -8011,7 +8011,7 @@ const DV_SABLON={
 let dvHafta='',dvYeni=false;
 function dvB(a,p,m,s,ek){return ihB(a,p,m,s,ek);}
 function dvSablonRol(r){return r==='Hoca'?'hoca':r==='Konuşmacı'?'konusmaci':'misafir';}
-function dvDavetliOku(){const a=oku(LS_DAVETLI,[]);return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&x.ad).map(x=>({id:String(x.id),ad:String(x.ad).slice(0,100),unvan:String(x.unvan||'').slice(0,40),tel:String(x.tel||'').slice(0,30),kurum:String(x.kurum||'').slice(0,100)}));}
+function dvDavetliOku(){const a=oku(LS_DAVETLI,[]);return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&x.ad).map(x=>({id:String(x.id),ad:String(x.ad).slice(0,100),unvan:String(x.unvan||'').slice(0,40),tel:String(x.tel||'').slice(0,30),kurum:String(x.kurum||'').slice(0,100),gr:/^(uni|mezun|abi|hoca|dis)$/.test(x.gr)?x.gr:''}));}
 function dvOku(){const a=oku(LS_DAVET,[]);return (Array.isArray(a)?a:[]).filter(x=>x&&x.id&&x.kid&&x.hid).map(x=>({id:String(x.id),kid:String(x.kid),hid:String(x.hid),rol:DV_ROL.includes(x.rol)?x.rol:'Misafir',konu:String(x.konu||'').slice(0,200),durum:DV_DURUM[x.durum]?x.durum:'taslak',g:(Array.isArray(x.g)?x.g:[]).filter(t=>t&&Number(t.t)).map(t=>({t:Number(t.t),s:String(t.s||'')})),y:Number(x.y)||0,not:String(x.not||'').slice(0,400)}));}
 function dvYaz(l){return yaz(LS_DAVET,l);}
 function dvKisi(kid){
@@ -8124,6 +8124,290 @@ function dvRapor(){
   b+='<div class="rp-kutular"><div><b>'+(say.evet||0)+'</b><span>Geliyor</span></div><div><b>'+((say.bekliyor||0)+(say.belki||0))+'</b><span>Bekleyen / belki</span></div><div><b>'+(say.hayir||0)+'</b><span>Gelemiyor</span></div><div><b>'+(say.taslak||0)+'</b><span>Gönderilmedi</span></div></div>';
   b+='<table class="rp-t rp-l"><thead><tr><th>Kişi</th><th>Rol</th><th>Kurum</th><th>Konu</th><th>Durum</th><th>Mesaj</th><th>Not</th></tr></thead><tbody>'+L.map(d=>{const k=dvKisi(d.kid)||{ad:'—',kurum:''};return '<tr><td>'+kacir(k.ad)+'</td><td>'+kacir(d.rol)+'</td><td>'+kacir(k.kurum||'—')+'</td><td>'+kacir(d.konu||'—')+'</td><td>'+DV_DURUM[d.durum][0]+' '+kacir(DV_DURUM[d.durum][1])+'</td><td>'+d.g.length+'</td><td>'+kacir(d.not||'')+'</td></tr>';}).join('')+'</tbody></table>';
   raporPenceresi('Davet Listesi',b,'davet-listesi.html',[haftaEtiketi(h),'Davet listesi']);
+}
+
+/* ====== ÖZEL DAVET (ayın son haftası: üniversiteli, mezun, abi, hoca, dışarıdan) ====== */
+const LS_OZDAYAR='mv_ozdav_ayar';
+const OZD_GR=[['uni','🎓 Üniversiteli'],['mezun','🎓 Mezun'],['abi','🤝 Abilerimiz'],['hoca','🙏 Hocalarımız'],['dis','⭐ Dışarıdan özel davetli']];
+const OZD_GRAD={uni:'Üniversiteli',mezun:'Mezun',abi:'Abimiz',hoca:'Hocamız',dis:'Özel davetli'};
+const OZD_METIN={
+  uni:'Selam {ad} 👋\n\nÜniversiteli gençlerle her hafta yaptığımız kahvaltı programında bu hafta *{sunumcu}* ile güzel bir sohbet edeceğiz.\n\nSeni de aramızda görmek bizi çok mutlu eder. Arkadaşlarınla birlikte gelirsen daha da güzel olur 🌿',
+  mezun:'Selam {ad} 🌿\n\nÜniversiteli gençlerle her hafta yaptığımız kahvaltı programında seni de aramızda görmek bizi çok mutlu eder.\n\nEski sofranın hatırası hâlâ taze; bu buluşmada yeniden bir araya gelip hasret gidermek isteriz. Tecrübelerin ve duanla yanımızda olursan çok seviniriz.',
+  abi:'Değerli abimiz {ad},\n\nÜniversiteli gençlerle her hafta yaptığımız kahvaltı programında sizi de aramızda görmek bizi mutlu edecektir.\n\nTecrübelerinizle ve dualarınızla yanımızda olmanız bizi sevindirecektir.\n\nSelam ve dua ile 🌿',
+  hoca:'Değerli hocamız {ad},\n\nÜniversiteli gençlerle her hafta yaptığımız kahvaltı programında sizi de aramızda görmek bizi mutlu edecektir.\n\nBilgi ve tecrübelerinizle, dualarınızla bizlere yön vermeniz, gençlerimizi sevindirecektir.\n\nSaygı, selam ve dua ile 🌿',
+  dis:'Sayın {ad},\n\nÜniversiteli gençlerle her hafta yaptığımız kahvaltı programında sizi de aramızda görmek bizi mutlu edecektir.\n\nBir fincan çay eşliğinde sohbetinizle yanımızda olmanız bizi sevindirecektir.\n\nSelam ve dua ile 🌿'
+};
+const OZD_MESAJ={
+  uni:'Selamün aleyküm {ad} 🌿\n\n*Üniversiteli Gençler Kahvaltıda Buluşuyor* programımızın {tarih} {gun} buluşmasında seni de aramızda görmek isteriz. Davet kartımız ekte.\n\n📍 {yer}\n🍳 {saat}\n🎤 {konu}\n\nKatılım durumunu tek dokunuşla bildirirsen seviniriz:\n{cevap_link}\n\nAllah razı olsun 🌿',
+  mezun:'Selamün aleyküm {ad} 🌿\n\n*Üniversiteli Gençler Kahvaltıda Buluşuyor* programımızın {tarih} {gun} buluşmasında seni de aramızda görmek bizi mutlu eder. Davet kartımız ekte.\n\n📍 {yer}\n🍳 {saat}\n🎤 {konu}\n\nKatılım durumunu aşağıdaki bağlantıdan bildirirsen seviniriz:\n{cevap_link}\n\nSelam ve dua ile 🌿',
+  abi:'Selamün aleyküm değerli abimiz {ad} 🌿\n\n*Üniversiteli Gençler Kahvaltıda Buluşuyor* programımızın {tarih} {gun} buluşmasında sizi de aramızda görmek bizi mutlu edecektir. Davet kartımız ekte.\n\n📍 {yer}\n🍳 {saat}\n🎤 {konu}\n\nKatılım durumunuzu aşağıdaki bağlantıdan bildirirseniz seviniriz:\n{cevap_link}\n\nSelam ve dua ile 🌿',
+  hoca:'Selamün aleyküm değerli hocamız {ad} 🌿\n\n*Üniversiteli Gençler Kahvaltıda Buluşuyor* programımızın {tarih} {gun} buluşmasında sizi de aramızda görmek bizi mutlu edecektir. Davet kartımız ekte.\n\n📍 {yer}\n🍳 {saat}\n🎤 {konu}\n\nKatılım durumunuzu aşağıdaki bağlantıdan bildirirseniz seviniriz:\n{cevap_link}\n\nSaygı, selam ve dua ile 🌿',
+  dis:'Selamün aleyküm sayın {ad} 🌿\n\n*Üniversiteli Gençler Kahvaltıda Buluşuyor* programımızın {tarih} {gun} buluşmasında sizi de aramızda görmek bizi mutlu edecektir. Davet kartımız ekte.\n\n📍 {yer}\n🍳 {saat}\n🎤 {konu}\n\nKatılım durumunuzu aşağıdaki bağlantıdan bildirirseniz seviniriz:\n{cevap_link}\n\nSelam ve dua ile 🌿'
+};
+const OZD_BOY={dl:{ad:'DL yatay 21×10 cm',w:2100,h:1000,cm:[21,10]},a6:{ad:'A6 yatay 14,8×10,5 cm',w:1480,h:1050,cm:[14.8,10.5]},tes:{ad:'Teşekkür kartı ölçüsü (dikey 4:5)',w:1080,h:1350,cm:[10.8,13.5]}};
+const OZD_FONT={serif:['Zarif serif (Georgia)','Georgia,"Times New Roman",serif'],pal:['Klasik (Palatino)','"Palatino Linotype",Palatino,"Book Antiqua",serif'],sans:['Sade (Segoe UI)','"Segoe UI",Tahoma,Arial,sans-serif'],treb:['Modern (Trebuchet)','"Trebuchet MS",Verdana,sans-serif'],el:['El yazısı','"Segoe Script","Brush Script MT","Bradley Hand",cursive']};
+const OZD_VAR={boy:'dl',logo:'b',tema:'lacivert',renk:'',kagit:'#fffdf8',yf:'serif',yb:'sans',ys:100,yr:'#22303c',br:'',hz:'orta',cer:'cift',ust:'Üniversiteli Gençler Kahvaltıda Buluşuyor'};
+let ozdH='',ozdG='uni',ozdSek='kisi',ozdBul='',_ozdZ=0;
+const hexOk=s=>/^#[0-9a-f]{6}$/i.test(String(s||''));
+function ozdOku(){const k=oku(LS_OZDAYAR,{});return (k&&typeof k==='object'&&!Array.isArray(k))?k:{};}
+function ozdAyar(){const k=ozdOku(),o=Object.assign({},OZD_VAR,k);if(!OZD_BOY[o.boy])o.boy='dl';if(!OZD_FONT[o.yf])o.yf='serif';if(!OZD_FONT[o.yb])o.yb='sans';
+  ['renk','br'].forEach(x=>{if(o[x]&&!hexOk(o[x]))o[x]='';});['kagit','yr'].forEach(x=>{if(!hexOk(o[x]))o[x]=OZD_VAR[x];});o.ys=Math.min(160,Math.max(60,Number(o.ys)||100));
+  o.metin=Object.assign({},OZD_METIN,k.metin&&typeof k.metin==='object'?k.metin:{});o.mesaj=Object.assign({},OZD_MESAJ,k.mesaj&&typeof k.mesaj==='object'?k.mesaj:{});return o;}
+function ozdAy(k,v){const o=ozdOku();o[k]=v;yaz(LS_OZDAYAR,o);ozdOnizleGec();}
+function ozdAyGrup(alan,v){const o=ozdOku();o[alan]=Object.assign({},o[alan]||{});o[alan][ozdG]=v;yaz(LS_OZDAYAR,o);if(alan==='metin')ozdOnizleGec();}
+function ozdSifirla(){if(!confirm('Kart tasarımı ve metinler varsayılana dönsün mü? (Davet listesi silinmez)'))return;yaz(LS_OZDAYAR,{});ozdIcCiz();}
+function ozdSonHafta(){const b=bugunIso(),L=haftalar.filter(h=>!h.iptal).sort((p,q)=>p.iso<q.iso?-1:1);
+  const son=L.filter((h,i)=>{const n=L[i+1];return !n||n.iso.slice(0,7)!==h.iso.slice(0,7);});
+  return (son.find(h=>h.iso>=b)||L.find(h=>h.iso>=b)||L[L.length-1]||{}).id||'';}
+function ozdHaftaNesne(){return haftalar.find(h=>h.id===ozdH)||null;}
+function ozdHavuz(g){
+  const L=[];
+  if(g==='uni')kListesi.forEach(k=>L.push({kid:String(k.id),ad:k.ad,tel:k.tel||'',kurum:'',gr:'uni'}));
+  if(g==='hoca')hListesi.forEach(x=>L.push({kid:'h'+x.id,ad:hocaGorunenAd(x),tel:x.tel||'',kurum:x.kurum||'',gr:'hoca'}));
+  dvDavetliOku().forEach(m=>{const gr=m.gr||'dis';if(gr===g)L.push({kid:m.id,ad:(m.unvan?m.unvan+' ':'')+m.ad,tel:m.tel,kurum:m.kurum,gr});});
+  return sirala(L,'ad');
+}
+function ozdKisi(kid){
+  const k=kListesi.find(x=>String(x.id)===kid);if(k)return{ad:k.ad,tel:k.tel||'',kurum:''};
+  if(kid.startsWith('h')){const x=hListesi.find(y=>'h'+y.id===kid);if(x)return{ad:hocaGorunenAd(x),tel:x.tel||'',kurum:x.kurum||''};}
+  const m=dvDavetliOku().find(x=>x.id===kid);if(m)return{ad:(m.unvan?m.unvan+' ':'')+m.ad,tel:m.tel,kurum:m.kurum};
+  return null;
+}
+function ozdDeger(h,ad){return{ad:ad||'',tarih:String(h.tarih||'').replace(/ \S+$/,''),gun:GUNLER[haftaGunu(h.iso)],saat:hSaat(h),yer:hYer(h),konu:h.seminerKonu||'Konu yakında',sunumcu:h.seminerSunumcu||'Konuğumuz'};}
+function ozdDoldur(m,s){return String(m).replace(/\{(\w+)\}/g,(x,a)=>Object.prototype.hasOwnProperty.call(s,a)?s[a]:x);}
+function ozdKoyu(hex,f){const n=parseInt(hex.slice(1),16),r=Math.round((n>>16&255)*f),g=Math.round((n>>8&255)*f),b=Math.round((n&255)*f);return '#'+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);}
+/* ---- kart çizimi ---- */
+function ozdSatirla(x,metin,f,mw,fam){
+  const lh=Math.round(f*1.4),S=[];
+  kartMetinTemizle(metin).split('\n').forEach(p=>{
+    if(!p.trim()){S.push({bos:1,h:Math.round(f*.6)});return;}
+    let cur=[],cw=0;const bit=()=>{while(cur.length&&cur[cur.length-1].bos)cur.pop();if(cur.length)S.push({r:cur,h:lh});cur=[];cw=0;};
+    kartKelimeler(p).forEach(k=>{x.font=(k.b?'700 ':'400 ')+f+'px '+fam;k.w=x.measureText(k.t).width;if(cw+k.w>mw&&!k.bos)bit();if(!(k.bos&&!cur.length)){cur.push(k);cw+=k.w;}});
+    bit();});
+  return S;
+}
+function ozdYuv(x,px,py,w,h,r){x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+h,r);x.arcTo(px+w,py+h,px,py+h,r);x.arcTo(px,py+h,px,py,r);x.arcTo(px,py,px+w,py,r);x.closePath();}
+async function ozdCiz(A,V,metin){
+  const B=OZD_BOY[A.boy],W=B.w,H=B.h,yat=W>H,u=Math.min(W,H)/1000,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const T=Object.assign({},KART_TEMA[A.tema]||KART_TEMA.lacivert);if(hexOk(A.renk)){T.a=A.renk;T.b=ozdKoyu(A.renk,.62);T.acik=0;}
+  const FT=OZD_FONT[A.yf][1],FB=OZD_FONT[A.yb][1],basR=A.br||(T.acik?'#0b4a72':T.a),yaz1=A.yr;
+  let g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,T.a);g.addColorStop(1,T.b);x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.globalAlpha=.07;x.strokeStyle=T.acik?'#8a6a1c':'#fff';x.lineWidth=2;for(let i=-H;i<W;i+=60){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke();}x.globalAlpha=1;
+  const M=Math.round(46*u),R=Math.round(30*u),bx=M,by=M,bw=W-2*M,bh=H-2*M;
+  x.save();x.shadowColor='rgba(0,0,0,.35)';x.shadowBlur=30*u;x.shadowOffsetY=8*u;ozdYuv(x,bx,by,bw,bh,R);x.fillStyle=A.kagit;x.fill();x.restore();
+  /* yan şerit / üst logo alanı */
+  const L=[];if(A.logo==='v'||A.logo==='b')L.push(await kartResim(GORSEL_VAKIF));if(A.logo==='g'||A.logo==='b')L.push(await kartResim(gencLogoSrc()));const LL=L.filter(Boolean);
+  let x0,x1,y0,y1;
+  const logoCiz=(px,py,pw,ph,dikey)=>{
+    if(!LL.length)return;const gap=Math.round(40*u),n=LL.length,pad=Math.round(12*u);
+    const sd=dikey?Math.min(pw,(ph-gap*(n-1))/n):Math.min(ph,(pw-gap*(n-1))/n),tot=sd*n+gap*(n-1);
+    let xx=dikey?px+(pw-sd)/2:px+(pw-tot)/2,yy=dikey?py+(ph-tot)/2:py+(ph-sd)/2;
+    LL.forEach(im=>{x.fillStyle='#fff';ozdYuv(x,xx,yy,sd,sd,Math.round(18*u));x.fill();
+      const iw=sd-2*pad;let lw=iw,lh=lw*im.height/im.width;if(lh>iw){lh=iw;lw=lh*im.width/im.height;}x.drawImage(im,xx+(sd-lw)/2,yy+(sd-lh)/2,lw,lh);
+      if(dikey)yy+=sd+gap;else xx+=sd+gap;});
+  };
+  if(yat){
+    const sw=Math.round(bw*.25);x.save();ozdYuv(x,bx,by,bw,bh,R);x.clip();let gg=x.createLinearGradient(bx,by,bx+sw,by+bh);gg.addColorStop(0,T.a);gg.addColorStop(1,T.b);x.fillStyle=gg;x.fillRect(bx,by,sw,bh);
+    x.globalAlpha=.08;x.strokeStyle='#fff';x.lineWidth=2;for(let i=-bh;i<sw;i+=44){x.beginPath();x.moveTo(bx+i,by);x.lineTo(bx+i+bh,by+bh);x.stroke();}x.globalAlpha=1;x.restore();
+    const px=bx+Math.round(sw*.13),pw=Math.round(sw*.74);
+    x.fillStyle=T.v;x.textAlign='center';x.textBaseline='alphabetic';const ds=Math.round(sw*.17);x.font='700 '+ds+'px '+FT;
+    const ly0=by+Math.round(bh*.08),ly1=by+bh-Math.round(bh*.2);
+    if(LL.length)logoCiz(px,ly0,pw,ly1-ly0,true);
+    x.fillStyle=T.v;x.font='700 '+ds+'px '+FT;x.fillText('DAVET',bx+sw/2,by+bh-Math.round(bh*.08));
+    x0=bx+sw+Math.round(bw*.045);x1=bx+bw-Math.round(bw*.045);y0=by+Math.round(bh*.09);y1=by+bh-Math.round(bh*.08);
+  }else{
+    const lh=Math.round(150*u);logoCiz(bx+60*u,by+Math.round(44*u),bw-120*u,lh,false);
+    x0=bx+Math.round(bw*.09);x1=bx+bw-Math.round(bw*.09);y0=by+Math.round(44*u)+(LL.length?lh+Math.round(30*u):0);y1=by+bh-Math.round(56*u);
+  }
+  /* çerçeve */
+  if(A.cer!=='yok'){x.strokeStyle=T.v;x.lineWidth=(A.cer==='kalin'?7:3)*u;ozdYuv(x,bx+16*u,by+16*u,bw-32*u,bh-32*u,R-10*u);x.stroke();
+    if(A.cer==='cift'||A.cer==='kalin'){x.lineWidth=1.5*u;ozdYuv(x,bx+30*u,by+30*u,bw-60*u,bh-60*u,R-18*u);x.stroke();}}
+  const mw=x1-x0,orta=A.hz!=='sol',ax=orta?(x0+x1)/2:x0;x.textAlign=orta?'center':'left';x.textBaseline='alphabetic';
+  let y=y0;
+  /* üst etiket */
+  x.fillStyle=T.v;x.font='700 '+Math.round(24*u)+'px '+FB;
+  try{x.letterSpacing=Math.round(3*u)+'px';}catch(e){}
+  const ust=String(A.ust||'').toLocaleUpperCase('tr');let uf=24*u;while(x.measureText(ust).width>mw&&uf>13*u){uf-=1;x.font='700 '+Math.round(uf)+'px '+FB;}
+  y+=Math.round(uf);x.fillText(ust,ax,y);try{x.letterSpacing='0px';}catch(e){}
+  /* başlık (konu) */
+  const konu=String(V.konu||'');let fs=Math.round(68*u),tl=[];
+  for(;fs>=Math.round(30*u);fs-=2){x.font='700 '+fs+'px '+FT;tl=[];let cur='';konu.split(/\s+/).forEach(w=>{const t=cur?cur+' '+w:w;if(x.measureText(t).width>mw&&cur){tl.push(cur);cur=w;}else cur=t;});if(cur)tl.push(cur);if(tl.length<=(yat?3:4))break;}
+  x.fillStyle=basR;y+=Math.round(14*u);tl.forEach(t=>{y+=Math.round(fs*1.12);x.fillText(t,ax,y);});
+  /* sunumcu */
+  y+=Math.round(16*u);let sf=Math.round(34*u);x.font='600 '+sf+'px '+FB;x.fillStyle=yaz1;
+  const su='Sunum: '+V.sunumcu;while(x.measureText(su).width>mw&&sf>18){sf-=1;x.font='600 '+sf+'px '+FB;}y+=sf;x.fillText(su,ax,y);
+  /* süs çizgi */
+  y+=Math.round(24*u);x.strokeStyle=T.v;x.lineWidth=4*u;x.beginPath();const lx=orta?ax-110*u:ax,rx=orta?ax+110*u:ax+220*u;x.moveTo(lx,y);x.lineTo(rx,y);x.stroke();x.fillStyle=T.v;x.beginPath();x.arc((lx+rx)/2,y,8*u,0,7);x.fill();y+=Math.round(18*u);
+  /* alt bilgi şeridi */
+  const bil=['📅 '+V.tarih+' '+V.gun,'🕙 '+V.saat,'📍 '+V.yer];let bf=Math.round(30*u),satB=[];
+  for(;bf>=16;bf-=1){x.font='700 '+bf+'px '+FB;const tek=bil.join('   •   ');if(x.measureText(tek).width<=mw){satB=[tek];break;}
+    const a=bil.slice(0,2).join('   •   ');if(x.measureText(a).width<=mw&&x.measureText(bil[2]).width<=mw){satB=[a,bil[2]];break;}satB=bil.slice();if(bil.every(t=>x.measureText(t).width<=mw))break;}
+  const bH=satB.length*Math.round(bf*1.5)+Math.round(24*u),alt=y1-Math.round(30*u)-bH;
+  x.fillStyle=T.v;x.globalAlpha=.16;ozdYuv(x,x0,alt,mw,bH,Math.round(18*u));x.fill();x.globalAlpha=1;
+  x.fillStyle=basR;x.font='700 '+bf+'px '+FB;let by2=alt+Math.round(12*u);satB.forEach(t=>{by2+=Math.round(bf*1.5);x.fillText(t,ax,by2-Math.round(bf*.3));});
+  /* davet yazısı */
+  const top=y,bot=alt-Math.round(16*u);let f=Math.round(40*u*A.ys/100),S=[];
+  for(;f>=Math.round(18*u);f-=2){S=ozdSatirla(x,ozdDoldur(metin,V),f,mw,FB);if(S.reduce((a,s)=>a+s.h,0)<=bot-top)break;}
+  const tot=S.reduce((a,s)=>a+s.h,0);let yy=top+Math.max(0,(bot-top-tot)/2);x.textAlign='left';x.fillStyle=yaz1;
+  S.forEach(s=>{if(s.bos){yy+=s.h;return;}yy+=s.h;const sw2=s.r.reduce((a,k)=>a+k.w,0);let px2=orta?(x0+x1)/2-sw2/2:x0;s.r.forEach(k=>{x.font=(k.b?'700 ':'400 ')+f+'px '+FB;x.fillText(k.t,px2,yy-Math.round(f*.3));px2+=k.w;});});
+  /* imza */
+  x.textAlign=orta?'center':'left';x.fillStyle=T.v;x.font='600 '+Math.round(20*u)+'px '+FB;x.fillText('Medeniyet Vakfı Ankara Üniversite Birimi  •  Genç Medeniyet',ax,y1-Math.round(2*u));
+  return c;
+}
+async function ozdKartBlob(A,V,gr){const c=await ozdCiz(A,V,A.metin[gr]||'');return new Promise(ok=>c.toBlob(b=>ok(b),'image/png'));}
+/* ---- ekran ---- */
+function ozdAc(hid){
+  if(!izin(2))return;ozdH=(hid&&haftalar.some(h=>h.id===hid))?hid:(ozdH&&haftalar.some(h=>h.id===ozdH)?ozdH:ozdSonHafta());
+  modalGoster('💌 Özel Davet','Ayın son haftası • mezun, abi, hoca, dışarıdan davetliler','<div id="ozd-ust"></div><div id="ozd-ic"></div>');ozdUstCiz();ozdIcCiz();
+}
+function ozdHaftaDegis(v){ozdH=v;ozdUstCiz();ozdIcCiz();}
+function ozdSek_(s){ozdSek=s;ozdUstCiz();ozdIcCiz();}
+function ozdUstCiz(){
+  const h=ozdHaftaNesne();if(!h)return;const son=ozdSonHafta(),L=haftalar.filter(x=>!x.iptal);
+  const sek=[['kisi','👥 Kime'],['liste','📋 Liste & yanıtlar'],['kart','🎨 Kart & mesaj']];
+  $('ozd-ust').innerHTML='<div class="form-alan form-genis"><label for="ozd-hafta">Hafta</label><select id="ozd-hafta" onchange="ozdHaftaDegis(this.value)">'+L.map(x=>'<option value="'+kacir(x.id)+'"'+(x.id===h.id?' selected':'')+'>'+kacir(haftaEtiketi(x))+(x.id===son?' ⭐ ayın son haftası':'')+'</option>').join('')+'</select></div>'
+   +'<p class="alt-yazi">📖 <b>'+kacir(h.seminerKonu||'Konu belirlenmedi')+'</b> • 👤 '+kacir(h.seminerSunumcu||'sunumcu belirlenmedi')+' • 📍 '+kacir(hYer(h))+'</p>'
+   +'<div class="form-butonlar" style="margin:4px 0 8px">'+sek.map(s=>'<button type="button" class="btn '+(ozdSek===s[0]?'btn-mavi':'btn-gri')+' btn-k" onclick="ozdSek_(\''+s[0]+'\')">'+s[1]+'</button>').join('')+'</div>';
+}
+function ozdIcCiz(){const k=$('ozd-ic');if(!k||!ozdHaftaNesne())return;k.innerHTML=ozdSek==='kisi'?ozdKisiHtml():ozdSek==='liste'?ozdListeHtml():ozdKartHtml();if(ozdSek==='kart')ozdOnizle();}
+function ozdGrupSec(){return '<div class="form-alan form-genis"><label for="ozd-g">Davet edilecek grup</label><select id="ozd-g" onchange="ozdG=this.value;ozdBul=\'\';ozdIcCiz()">'+OZD_GR.map(g=>'<option value="'+g[0]+'"'+(g[0]===ozdG?' selected':'')+'>'+g[1]+'</option>').join('')+'</select></div>';}
+function ozdKisiHtml(){
+  const h=ozdHaftaNesne(),sec=h.ozd||{},P=ozdHavuz(ozdG),q=norm(ozdBul),F=P.filter(p=>!q||norm(p.ad+' '+p.kurum).includes(q));
+  return ozdGrupSec()+'<div class="form-alan form-genis"><label for="ozd-ara">Ara</label><input type="text" id="ozd-ara" value="'+kacir(ozdBul)+'" placeholder="İsim yazın" oninput="ozdBul=this.value;ozdListeYenile()"></div>'
+   +'<div id="ozd-havuz">'+ozdHavuzHtml(F,sec)+'</div>'
+   +'<div class="form-butonlar" style="margin:8px 0"><button type="button" class="btn btn-yesil" onclick="ozdSecileniEkle()">➕ Seçilenleri davet listesine ekle</button><button type="button" class="btn btn-gri btn-k" onclick="ozdHepsiniSec(true)">Hepsini seç</button><button type="button" class="btn btn-gri btn-k" onclick="ozdHepsiniSec(false)">Temizle</button></div>'
+   +(ozdG==='uni'?'<p class="alt-yazi">Üniversiteli öğrenciler <b>Kişiler</b> bölümünden gelir. Yeni öğrenci için Kişiler bölümünü kullanın.</p>':
+    '<details class="kart" style="padding:10px;margin:8px 0"><summary style="cursor:pointer;font-weight:700;color:var(--mavi)">➕ Yeni kişi ekle ('+kacir((OZD_GR.find(g=>g[0]===ozdG)||[])[1]||'')+')</summary><div class="form-grid" style="margin-top:8px"><div class="form-alan"><label for="ozd-yad">Ad soyad</label><input type="text" id="ozd-yad" maxlength="100"></div><div class="form-alan"><label for="ozd-yun">Unvan (Hoca, Abi…)</label><input type="text" id="ozd-yun" maxlength="40"></div><div class="form-alan"><label for="ozd-ytel">Telefon</label><input type="tel" id="ozd-ytel" maxlength="30" placeholder="05xx xxx xx xx"></div><div class="form-alan"><label for="ozd-yku">Kurum / not</label><input type="text" id="ozd-yku" maxlength="100"></div></div><div class="form-butonlar" style="margin-top:6px"><button type="button" class="btn btn-mavi btn-k" onclick="ozdYeniKisi()">Kaydet ve listeye ekle</button></div></details>');
+}
+function ozdHavuzHtml(F,sec){
+  if(!F.length)return '<p class="alt-yazi">Bu grupta kayıt yok.'+(ozdG==='uni'?'':' Aşağıdan yeni kişi ekleyebilirsiniz.')+'</p>';
+  return '<div style="max-height:260px;overflow:auto;border:1px solid #d6dee5;border-radius:8px;padding:4px">'+F.map(p=>{const var_=!!sec[p.kid],tv=telGecerli(p.tel);
+    return '<label class="onay" style="display:flex;gap:8px;align-items:center;padding:5px 6px;border-bottom:1px solid #eef2f5"><input type="checkbox" class="ozd-ck" value="'+kacir(p.kid)+'"'+(var_?' checked disabled':'')+'> <span style="flex:1"><b>'+kacir(p.ad)+'</b>'+(p.kurum?' <span class="alt-yazi">• '+kacir(p.kurum)+'</span>':'')+'</span>'+(var_?'<span class="chip ok">listede</span>':'')+(tv?'':'<span class="chip" style="color:#c0392b">tel yok</span>')+'</label>';}).join('')+'</div>';
+}
+function ozdListeYenile(){const h=ozdHaftaNesne(),q=norm(ozdBul),k=$('ozd-havuz');if(!k||!h)return;const kal=Array.from(document.querySelectorAll('.ozd-ck:checked:not(:disabled)')).map(e=>e.value);
+  k.innerHTML=ozdHavuzHtml(ozdHavuz(ozdG).filter(p=>!q||norm(p.ad+' '+p.kurum).includes(q)),h.ozd||{});kal.forEach(v=>{const e=Array.from(document.querySelectorAll('.ozd-ck')).find(z=>z.value===v);if(e)e.checked=true;});}
+function ozdHepsiniSec(d){document.querySelectorAll('.ozd-ck:not(:disabled)').forEach(e=>{e.checked=d;});}
+function ozdSecileniEkle(){
+  if(!izin(2))return;const h=ozdHaftaNesne(),sec=Array.from(document.querySelectorAll('.ozd-ck:checked:not(:disabled)')).map(e=>e.value);
+  if(!sec.length){bildir('⚠️ Kimse seçilmedi',2000);return;}h.ozd=h.ozd||{};sec.forEach(k=>{if(!h.ozd[k])h.ozd[k]={gr:ozdG,g:[],n:1};});haftaDepo();bildir('✅ '+sec.length+' kişi davet listesine eklendi');ozdSek='liste';ozdUstCiz();ozdIcCiz();
+}
+function ozdYeniKisi(){
+  if(!izin(2))return;const ad=v('ozd-yad').trim();if(!ad){alert('⚠️ Ad soyad yazın.');return;}const tel=v('ozd-ytel').trim();if(tel&&!telGecerli(tel)&&!confirm('Telefon numarası geçersiz görünüyor. Yine de kaydedilsin mi?'))return;
+  const l=dvDavetliOku(),id='m'+uid();l.push({id,ad,unvan:v('ozd-yun').trim(),tel,kurum:v('ozd-yku').trim(),gr:ozdG});if(!yaz(LS_DAVETLI,l))return;
+  const h=ozdHaftaNesne();h.ozd=h.ozd||{};h.ozd[id]={gr:ozdG,g:[],n:1};haftaDepo();bildir('✅ Kişi kaydedildi ve listeye eklendi');ozdSek='liste';ozdUstCiz();ozdIcCiz();
+}
+const OZD_DURUM={'':['⏳','Yanıt yok'],ks:['✅','Kahvaltı + hasbihal'],s:['🎤','Yalnızca hasbihal'],x:['❌','Gelemez']};
+function ozdSay(h){const o={dav:0,ks:0,s:0,x:0,yok:0,kisi:0,gr:{}};Object.keys(h.ozd||{}).forEach(k=>{const r=h.ozd[k],e=(h.cevap||{})[k],c=e&&OZD_DURUM[e.c]?e.c:'';o.dav++;o.gr[r.gr]=(o.gr[r.gr]||0)+1;if(c)o[c]++;else o.yok++;if(c==='ks'||c==='s')o.kisi+=Math.max(1,Number(r.n)||1);});return o;}
+function ozdListeHtml(){
+  const h=ozdHaftaNesne(),L=Object.keys(h.ozd||{}),o=ozdSay(h);
+  if(!L.length)return '<p class="alt-yazi">Henüz davetli yok. “Kime” sekmesinden kişi seçin.</p>';
+  const b=talimatBeklenen(h),ay=talimatAyar(),tabak=b.n?Math.max(1,Math.ceil(b.n/ay.kisiTabak)):0;
+  const sat=L.map(k=>{const r=h.ozd[k],p=ozdKisi(k)||{ad:'(kayıt silinmiş)',tel:'',kurum:''},e=(h.cevap||{})[k],c=e&&OZD_DURUM[e.c]?e.c:'',tv=telGecerli(p.tel),son=r.g&&r.g.length?r.g[r.g.length-1]:0;
+    return '<div class="kart" style="padding:10px;margin:0 0 8px;border-left:4px solid '+(c==='ks'||c==='s'?'#2e9e5b':c==='x'?'#c0392b':'#9db0c0')+'"><div style="display:flex;justify-content:space-between;gap:6px"><div><b>'+kacir(p.ad)+'</b> <span class="chip">'+kacir(OZD_GRAD[r.gr]||'')+'</span> <span class="chip'+(c==='ks'||c==='s'?' ok':'')+'">'+OZD_DURUM[c][0]+' '+OZD_DURUM[c][1]+'</span>'
+     +'<div class="alt-yazi" style="margin:2px 0 0">'+(p.kurum?kacir(p.kurum)+' • ':'')+(tv?'📞 '+kacir(p.tel):'<span style="color:#c0392b">telefon yok/geçersiz</span>')+' • '+(son?'✉️ '+r.g.length+' kez • son: '+kacir(new Date(son).toLocaleString('tr-TR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):'✉️ gönderilmedi')+(e&&e.n?' • not: '+kacir(e.n):'')+'</div></div>'
+     +'<button type="button" class="btn btn-kirmizi btn-k" data-k="'+kacir(k)+'" onclick="ozdSil(this.dataset.k)">🗑️</button></div>'
+     +'<div class="form-butonlar" style="margin-top:6px"><button type="button" class="btn btn-yesil btn-k" data-k="'+kacir(k)+'" onclick="ozdGonder(this.dataset.k)"'+(tv?'':' disabled')+'>💌 Kart + bağlantı gönder</button><button type="button" class="btn btn-gri btn-k" data-k="'+kacir(k)+'" onclick="ozdKopyala(this.dataset.k)">🔗 Bağlantıyı kopyala</button><button type="button" class="btn btn-gri btn-k" data-k="'+kacir(k)+'" onclick="ozdKartIndir(this.dataset.k)">🖼️ Kartı indir</button></div>'
+     +'<div class="form-grid" style="margin-top:6px"><div class="form-alan"><label>Yanıt (elle de girilebilir)</label><select data-k="'+kacir(k)+'" onchange="ozdDurum(this.dataset.k,this.value)">'+Object.keys(OZD_DURUM).map(d=>'<option value="'+d+'"'+(d===c?' selected':'')+'>'+OZD_DURUM[d][0]+' '+OZD_DURUM[d][1]+'</option>').join('')+'</select></div><div class="form-alan"><label>Gelecek kişi sayısı</label><input type="number" inputmode="numeric" min="1" max="20" value="'+(Number(r.n)||1)+'" data-k="'+kacir(k)+'" onchange="ozdSayi(this.dataset.k,this.value)"></div></div></div>';}).join('');
+  return '<div class="yanit-kutu"><span><b>'+o.dav+'</b>davet</span><span><b>'+(o.ks+o.s)+'</b>geliyor ('+o.kisi+' kişi)</span><span><b>'+o.x+'</b>gelemez</span><span><b>'+o.yok+'</b>yanıt yok</span></div>'
+   +'<p class="alt-yazi">Gruplar: '+Object.keys(o.gr).map(g=>kacir(OZD_GRAD[g]||g)+' '+o.gr[g]).join(' • ')+'</p>'
+   +'<div class="kart" style="padding:10px;margin:6px 0">🍳 <b>Kahvaltı planı:</b> beklenen <b>'+(b.n||'?')+'</b> kişi'+(b.kaynak?' ('+(b.kaynak==='yanit'?'yanıtlara göre':'tahmini')+')':'')+(tabak?' • yaklaşık <b>'+tabak+'</b> ortak tabak':'')+'<div class="alt-yazi">Özel davet yanıtları (gelecek kişi sayısıyla) haftanın kahvaltı hazırlık hesabına otomatik katılır.</div></div>'
+   +'<div class="form-butonlar" style="margin:6px 0"><button type="button" class="btn btn-mavi" onclick="ozdYanitCek()">🔄 Yanıtları çek</button><button type="button" class="btn btn-altin" onclick="ozdCsv()">📊 Takip dosyası (CSV)</button><button type="button" class="btn btn-gri" onclick="ozdSiradaki()">▶ Sıradaki gönderilmeyene</button></div>'+sat;
+}
+function ozdKayit(k){const h=ozdHaftaNesne();return h&&h.ozd?h.ozd[k]:null;}
+function ozdSil(k){if(!izin(2)||!confirm('Bu kişi davet listesinden çıkarılsın mı?'))return;const h=ozdHaftaNesne();delete h.ozd[k];haftaDepo();ozdIcCiz();}
+function ozdSayi(k,s){if(!izin(2))return;const r=ozdKayit(k);if(!r)return;r.n=Math.min(20,Math.max(1,parseInt(s,10)||1));haftaDepo();ozdIcCiz();}
+function ozdDurum(k,c){if(!izin(2))return;const h=ozdHaftaNesne();h.cevap=h.cevap||{};if(c)h.cevap[k]={c,z:Date.now()};else delete h.cevap[k];haftaDepo();ozdIcCiz();}
+async function ozdYanitCek(){
+  try{const rs=await sunucu({a:'rsvp'});if(rs&&rs.ok){const d=rsvpUygula(rs.rsvp);bildir(d?'✅ Yeni yanıtlar alındı':'ℹ️ Yeni yanıt yok');ozdIcCiz();}else bildir('⚠️ Yanıtlar alınamadı (bulut eşitleme kurulu mu?)',4000);}catch(e){bildir('⚠️ Sunucuya ulaşılamadı',4000);}
+}
+function ozdCsv(){
+  const h=ozdHaftaNesne(),L=Object.keys(h.ozd||{});if(!L.length){alert('⚠️ Liste boş.');return;}
+  const rows=[['Hafta','Grup','Ad','Telefon','Kurum','Gönderim sayısı','Son gönderim','Yanıt','Gelecek kişi','Not']];
+  L.forEach(k=>{const r=h.ozd[k],p=ozdKisi(k)||{ad:'(silinmiş)',tel:'',kurum:''},e=(h.cevap||{})[k],c=e&&OZD_DURUM[e.c]?e.c:'',son=r.g&&r.g.length?r.g[r.g.length-1]:0;
+    rows.push([haftaEtiketi(h),OZD_GRAD[r.gr]||'',p.ad,p.tel,p.kurum,(r.g||[]).length,son?new Date(son).toLocaleString('tr-TR'):'',OZD_DURUM[c][1],(c==='ks'||c==='s')?Math.max(1,Number(r.n)||1):0,e&&e.n?e.n:'']);});
+  csvIndir('ozel-davet-'+h.iso+'.csv',rows);
+}
+async function ozdLink(h,kid){
+  const k={id:kid};await cevapLinkiYap(h,k);let ham=cevapLinkiHazir(h,k,1);
+  if(!/^https:\/\//.test(ham))return '';
+  try{await kisaIste(ham);}catch(e){}
+  const s=cevapLinkiHazir(h,k);return /^https:\/\//.test(s)?s:ham;
+}
+async function ozdKopyala(k){
+  if(!izin(2))return;const h=ozdHaftaNesne();bildir('⏳ Bağlantı hazırlanıyor…',2500);const l=await ozdLink(h,k);
+  if(!l){alert('⚠️ Bağlantı oluşturulamadı. Google Drive eşitlemesi (Apps Script) kurulu ve bağlı olmalı.');return;}
+  const bitir=()=>bildir('📋 Bağlantı kopyalandı');if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(l).then(bitir,()=>prompt('Bağlantıyı kopyalayın:',l));else prompt('Bağlantıyı kopyalayın:',l);
+}
+async function ozdKartIndir(k){
+  const h=ozdHaftaNesne(),r=ozdKayit(k),p=ozdKisi(k);if(!r||!p)return;bildir('⏳ Kart hazırlanıyor…',2500);
+  const A=ozdAyar(),b=await ozdKartBlob(A,ozdDeger(h,p.ad),r.gr);dosyaIndir('davet-'+(p.ad||'kart').replace(/[^\wığüşöçİĞÜŞÖÇ]+/g,'-')+'.png',b,'image/png');
+}
+async function ozdGonder(k){
+  if(!izin(2))return;const h=ozdHaftaNesne(),r=ozdKayit(k),p=ozdKisi(k);if(!r||!p||!telGecerli(p.tel))return;
+  bildir('⏳ Kart ve bağlantı hazırlanıyor…',3000);
+  const A=ozdAyar(),V=ozdDeger(h,p.ad);let link=await ozdLink(h,k);
+  if(!link&&!confirm('Katılım bağlantısı oluşturulamadı (Drive eşitlemesi kurulu mu?). Yalnızca kartla gönderilsin mi?'))return;
+  const metin=ozdDoldur(A.mesaj[r.gr]||'',Object.assign({},V,{cevap_link:link||''})).replace(/\n{3,}/g,'\n\n').trim();
+  const blob=await ozdKartBlob(A,V,r.gr),f=new File([blob],'davet-karti.png',{type:'image/png'}),mobil=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  let ok=false;
+  if(mobil&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],text:metin});ok=true;}catch(e){if(e&&e.name==='AbortError')return;}}
+  if(!ok){const w=window.open(waUrl(telNorm(p.tel),metin),'_blank');if(!w){alert('⚠️ Tarayıcı açılır pencereyi engelledi. Bu site için izin verin.');return;}try{w.opener=null;}catch(e){}
+    try{dosyaIndir('davet-karti.png',blob,'image/png');}catch(e){}bildir('💬 WhatsApp açıldı. İnen kartı mesaja ekleyin (ataç 📎).',6000);}
+  r.g=(r.g||[]).concat([Date.now()]);haftaDepo();ozdIcCiz();
+}
+function ozdSiradaki(){const h=ozdHaftaNesne(),k=Object.keys(h.ozd||{}).find(x=>!(h.ozd[x].g||[]).length&&ozdKisi(x)&&telGecerli(ozdKisi(x).tel));if(!k){bildir('✅ Telefonu olan herkese gönderildi',2500);return;}ozdGonder(k);}
+/* ---- kart & mesaj sekmesi ---- */
+const OZD_PALET=[['#0B4A72','Lacivert'],['#06304D','Koyu lacivert'],['#1B8FB5','Turkuaz'],['#0F6B4F','Zümrüt'],['#7A1F33','Bordo'],['#C9A24A','Altın'],['#6B4A2B','Kahve'],['#22303C','Antrasit'],['#F3EAD6','Krem'],['#FFFFFF','Beyaz']];
+function ozdRenkAlan(anahtar,et,deger,bos){
+  const ok=hexOk(deger),gec=ok?deger:'#888888',B=(bos?1:0);
+  return '<div class="form-alan form-genis ozd-rk" data-k="'+anahtar+'"><label>'+et+' <b class="ozd-kod" style="font-family:monospace;color:#0b4a72">'+(ok?deger.toUpperCase():(bos||''))+'</b></label>'
+   +'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:3px 0">'+OZD_PALET.map(p=>'<button type="button" title="'+p[1]+' '+p[0]+'" aria-label="'+p[1]+' '+p[0]+'" data-h="'+p[0]+'" onclick="ozdRenkSec(this)" style="width:30px;height:30px;border-radius:50%;cursor:pointer;background:'+p[0]+';border:'+(ok&&deger.toUpperCase()===p[0]?'3px solid #e0a800':'2px solid #9db0c0')+';padding:0;box-shadow:0 1px 3px rgba(0,0,0,.25)"></button>').join('')+'</div>'
+   +'<div style="display:flex;gap:6px;align-items:center"><input type="color" data-rk="1" value="'+gec+'" oninput="ozdRenkYaz(this.closest(\'.ozd-rk\'),this.value)" style="width:44px;height:34px;padding:0"><input type="text" maxlength="7" value="'+(ok?deger.toUpperCase():'')+'" placeholder="'+(bos||'#RRGGBB')+'" data-bos="'+B+'" onchange="ozdRenkKod(this)" style="flex:1;font-family:monospace;text-transform:uppercase"><button type="button" class="btn btn-gri btn-k" title="Kodu kopyala" onclick="rkKopyala((this.closest(\'.ozd-rk\').querySelector(\'input[type=text]\').value||\'\').toUpperCase())">📋</button>'+(B?'<button type="button" class="btn btn-gri btn-k" title="Otomatik (tema rengi)" onclick="ozdRenkYaz(this.closest(\'.ozd-rk\'),\'\')">↺ Otomatik</button>':'')+'</div></div>';
+}
+function ozdRenkYaz(kap,hex){
+  const k=kap.dataset.k,H=hex?hex.toUpperCase():'';ozdAy(k,hex?H:'');
+  const t=kap.querySelector('input[type=text]'),c=kap.querySelector('input[type=color]'),kod=kap.querySelector('.ozd-kod');
+  if(t)t.value=H;if(c&&hex)c.value=hex;if(kod)kod.textContent=H||(t&&t.placeholder)||'';
+  kap.querySelectorAll('button[data-h]').forEach(b=>{b.style.border=(H&&b.dataset.h===H)?'3px solid #e0a800':'2px solid #9db0c0';});
+}
+function ozdRenkSec(b){ozdRenkYaz(b.closest('.ozd-rk'),b.dataset.h);}
+function ozdRenkKod(t){
+  let d=t.value.trim();if(d&&d[0]!=='#')d='#'+d;if(/^#[0-9a-fA-F]{3}$/.test(d))d='#'+d[1]+d[1]+d[2]+d[2]+d[3]+d[3];
+  if(!d&&t.dataset.bos==='1'){ozdRenkYaz(t.closest('.ozd-rk'),'');return;}
+  if(/^#[0-9a-fA-F]{6}$/.test(d)){ozdRenkYaz(t.closest('.ozd-rk'),d);}else{alert('Renk kodu #RRGGBB biçiminde olmalı (örn. #0B4A72)');}
+}
+function ozdSelH(anahtar,et,opt,deger){return '<div class="form-alan"><label>'+et+'</label><select onchange="ozdAy(\''+anahtar+'\',this.value)">'+opt.map(o=>'<option value="'+o[0]+'"'+(String(o[0])===String(deger)?' selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>';}
+function ozdKartHtml(){
+  const A=ozdAyar();
+  return ozdGrupSec()
+   +'<div class="form-alan form-genis"><label for="ozd-metin">Davet yazısı (kart üzerinde) — {ad} {sunumcu} {konu} {tarih} {gun} {saat} {yer}; *kalın*</label><textarea id="ozd-metin" style="min-height:130px" oninput="ozdAyGrup(\'metin\',this.value)">'+kacir(A.metin[ozdG]||'')+'</textarea></div>'
+   +'<div class="form-alan form-genis"><label for="ozd-mesaj">WhatsApp mesajı — {cevap_link} katılım bağlantısıdır</label><textarea id="ozd-mesaj" style="min-height:150px" oninput="ozdAyGrup(\'mesaj\',this.value)">'+kacir(A.mesaj[ozdG]||'')+'</textarea></div>'
+   +'<h4 class="alt-baslik">🎨 Kart tasarımı</h4><div class="form-grid">'
+   +ozdSelH('boy','Kart boyutu',Object.keys(OZD_BOY).map(k=>[k,OZD_BOY[k].ad]),A.boy)
+   +ozdSelH('logo','Logolar',[['b','Vakıf + Genç Medeniyet'],['v','Yalnızca Vakıf'],['g','Yalnızca Genç Medeniyet'],['n','Logo yok']],A.logo)
+   +ozdSelH('tema','Kart rengi',Object.keys(KART_TEMA).map(k=>[k,KART_TEMA[k].ad]),A.tema)+ozdRenkAlan('renk','Özel kart rengi (isteğe bağlı)',A.renk,'tema rengi')
+   +ozdRenkAlan('kagit','Kâğıt (arka plan) rengi',A.kagit)+ozdSelH('cer','Çerçeve',[['cift','Çift ince'],['ince','İnce'],['kalin','Kalın + ince'],['yok','Yok']],A.cer)
+   +'<div class="form-alan form-genis"><label for="ozd-ust-i">Üst etiket</label><input type="text" id="ozd-ust-i" maxlength="80" value="'+kacir(A.ust)+'" oninput="ozdAy(\'ust\',this.value)"></div>'
+   +ozdSelH('yf','Başlık yazı tipi',Object.keys(OZD_FONT).map(k=>[k,OZD_FONT[k][0]]),A.yf)+ozdSelH('yb','Metin yazı tipi',Object.keys(OZD_FONT).map(k=>[k,OZD_FONT[k][0]]),A.yb)
+   +ozdSelH('ys','Davet yazısı boyutu',[[70,'Küçük (%70)'],[85,'Biraz küçük (%85)'],[100,'Normal (%100)'],[115,'Büyük (%115)'],[130,'Çok büyük (%130)']],A.ys)
+   +ozdSelH('hz','Hizalama',[['orta','Ortalı'],['sol','Sola yaslı']],A.hz)+ozdRenkAlan('yr','Yazı rengi',A.yr)+ozdRenkAlan('br','Başlık rengi (isteğe bağlı)',A.br,'kart rengi')
+   +'</div><div class="form-butonlar" style="margin:6px 0"><button type="button" class="btn btn-gri btn-k" onclick="ozdSifirla()">↩ Varsayılan tasarım</button></div>'
+   +'<h4 class="alt-baslik">👁️ Önizleme <span class="alt-yazi" id="ozd-olcu"></span></h4><div id="ozd-onz" style="background:#ccd3da;border-radius:8px;padding:8px;text-align:center;min-height:80px"></div>'
+   +'<div class="form-butonlar" style="margin-top:8px"><button type="button" class="btn btn-mavi" onclick="ozdOrnekIndir()">🖼️ Önizlemeyi PNG indir</button><button type="button" class="btn btn-altin" onclick="ozdOrnekPdf()">🖨️ PDF / yazdır (gerçek ölçü)</button></div>';
+}
+function ozdOnizleGec(){clearTimeout(_ozdZ);_ozdZ=setTimeout(ozdOnizle,200);}
+async function ozdOnizle(){
+  const h=ozdHaftaNesne(),k=$('ozd-onz');if(!h||!k)return;const A=ozdAyar(),c=await ozdCiz(A,ozdDeger(h,'Ahmet'),A.metin[ozdG]||'');
+  if(!$('ozd-onz'))return;c.style.cssText='max-width:100%;height:auto;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.3)';k.innerHTML='';k.appendChild(c);
+  const B=OZD_BOY[A.boy];if($('ozd-olcu'))$('ozd-olcu').textContent='('+B.cm[0].toString().replace('.',',')+'×'+B.cm[1].toString().replace('.',',')+' cm • '+B.w+'×'+B.h+' px, örnek isim: Ahmet)';
+}
+async function ozdOrnekBlob(){const h=ozdHaftaNesne(),A=ozdAyar();return ozdKartBlob(A,ozdDeger(h,'Ahmet'),ozdG);}
+async function ozdOrnekIndir(){const b=await ozdOrnekBlob();dosyaIndir('davet-karti-ornek.png',b,'image/png');}
+async function ozdOrnekPdf(){
+  const A=ozdAyar(),B=OZD_BOY[A.boy],b=await ozdOrnekBlob(),r=new FileReader();
+  r.onload=()=>{const d='<!doctype html><html lang="tr"><meta charset="utf-8"><title>Davet kartı</title><style>@page{size:'+B.cm[0]+'cm '+B.cm[1]+'cm;margin:0}html,body{margin:0;background:#eee}img{display:block;width:'+B.cm[0]+'cm;height:'+B.cm[1]+'cm}.np{position:sticky;top:0;background:#fff;padding:8px;text-align:right}.np button{background:#0b4a72;color:#fff;border:0;border-radius:6px;padding:8px 14px;font-weight:700;cursor:pointer}@media print{.np{display:none}body{background:#fff}}</style><div class="np"><button onclick="window.print()">🖨️ Yazdır / PDF kaydet</button></div><img src="'+r.result+'"></html>';
+    const u=URL.createObjectURL(new Blob([d],{type:'text/html'}));if(!window.open(u,'_blank'))alert('⚠️ Açılır pencere engellendi.');};
+  r.readAsDataURL(b);
 }
 
 /* ====== Kütüphanem: kitap envanteri • kategori • emanet • tavsiye listeleri • rapor ====== */
